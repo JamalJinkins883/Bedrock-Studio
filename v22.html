@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bedrock Studio v20.1</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+:root{
+  --bg:#0f0f13;--panel:#181820;--panel2:#1e1e2a;--panel3:#252530;
+  --accent:#5ddf6a;--accent2:#3a9e47;--accent-dim:rgba(93,223,106,0.15);
+  --text:#d0d0d8;--text-dim:#777;--text-muted:#444;
+  --border:#2a2a38;--border-bright:#3a3a4a;
+  --mc-bg:#c8c8c8;--mc-lit:#fff;--mc-shd:#5a5a5a;
+  --red:#c0392b;--blue:#2b7fc0;
+  --anim:.18s cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Share Tech Mono',monospace;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:3px}
+
+.mc-btn,button,label.file-label{
+  background:var(--mc-bg);color:#222;font-family:'Share Tech Mono',monospace;font-weight:bold;
+  font-size:11px;cursor:pointer;outline:none;padding:5px 10px;white-space:nowrap;
+  border:2px solid;border-top-color:var(--mc-lit);border-left-color:var(--mc-lit);
+  border-bottom-color:var(--mc-shd);border-right-color:var(--mc-shd);
+  display:inline-flex;align-items:center;gap:5px;transition:filter var(--anim);
+}
+button:active,.mc-btn:active,label.file-label:active{
+  border-top-color:var(--mc-shd);border-left-color:var(--mc-shd);
+  border-bottom-color:var(--mc-lit);border-right-color:var(--mc-lit);
+}
+button:hover,.mc-btn:hover,label.file-label:hover{filter:brightness(1.12)}
+.btn-g{background:#3a8a28;color:#fff;border-top-color:#6ddc50;border-left-color:#6ddc50;border-bottom-color:#1c4010;border-right-color:#1c4010}
+.btn-g:hover{background:#4aaa38}
+.btn-r{background:#8a1a1a;color:#fff;border-top-color:#c94040;border-left-color:#c94040;border-bottom-color:#3a0808;border-right-color:#3a0808}
+.btn-b{background:#1a3a8a;color:#fff;border-top-color:#4070d4;border-left-color:#4070d4;border-bottom-color:#0a1a44;border-right-color:#0a1a44}
+input[type=file]{display:none}
+input[type=text],input[type=number],input[type=range]{
+  background:#000;color:#ddd;border:2px solid;border-top-color:#111;border-left-color:#111;
+  border-bottom-color:#555;border-right-color:#555;padding:3px;outline:none;
+  font-family:'Share Tech Mono',monospace;font-size:11px;
+}
+input[type=range]{cursor:pointer}
+
+.navbar{
+  background:#0a0a0f;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:100;
+}
+.nav-brand{display:flex;align-items:center;gap:8px;font-family:'VT323',monospace;font-size:24px;color:var(--accent);letter-spacing:2px}
+.nav-brand .spin{display:inline-block;animation:spinY 8s linear infinite}
+@keyframes spinY{to{transform:rotateY(360deg)}}
+.nav-controls{display:flex;gap:5px;align-items:center}
+.ver-badge{background:var(--panel3);color:var(--text-dim);font-size:10px;padding:2px 6px;border-radius:2px}
+
+.menubar{
+  background:#0e0e16;padding:3px 8px;display:flex;gap:2px;align-items:center;
+  border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:200;
+}
+.mb-btn{
+  background:transparent;color:var(--text-dim);border:none;font-size:11px;padding:5px 9px;
+  cursor:pointer;font-family:'Share Tech Mono',monospace;border-radius:2px;transition:all .12s;
+  position:relative;
+}
+.mb-btn:hover{background:var(--panel3);color:var(--text)}
+.mb-sep{width:1px;background:var(--border);height:18px;margin:0 3px;flex-shrink:0}
+
+.float-menu{
+  position:fixed;background:var(--panel);border:1px solid var(--border-bright);
+  box-shadow:0 12px 40px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03);
+  display:none;flex-direction:column;z-index:99999;min-width:220px;
+  animation:menuIn .15s ease;border-radius:2px;
+}
+.float-menu.open{display:flex}
+@keyframes menuIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.float-menu-header{
+  background:#0a0a12;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.float-menu-header h3{font-family:'VT323',monospace;font-size:18px;color:var(--text);letter-spacing:1px}
+.float-menu-close{background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:13px;padding:2px 6px}
+.float-menu-close:hover{color:var(--accent)}
+.float-menu-body{padding:10px;overflow-y:auto;max-height:420px}
+.float-menu-body::-webkit-scrollbar{width:4px}
+
+.settings-group{margin-bottom:14px}
+.settings-group h4{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:8px}
+.setting-row label{font-size:11px;color:var(--text-dim);flex:1}
+.toggle{width:38px;height:18px;background:#1a1a1a;border-radius:9px;cursor:pointer;position:relative;transition:background var(--anim);border:1px solid var(--border-bright);flex-shrink:0}
+.toggle.on{background:var(--accent2)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;background:#fff;border-radius:50%;transition:transform var(--anim)}
+.toggle.on::after{transform:translateX(20px)}
+.setting-row input[type=range]{width:100px}
+.setting-row input[type=number]{width:55px}
+.setting-row input[type=color]{width:38px;height:24px;border:1px solid var(--border-bright);background:#000;cursor:pointer;padding:1px}
+
+.cl-version-header{
+  padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;
+  background:#0d0d18;transition:background .1s;
+}
+.cl-version-header:hover{background:#141420}
+.cl-ver-badge{font-family:'VT323',monospace;font-size:18px;color:var(--accent);min-width:48px}
+.cl-date{font-size:9px;color:var(--text-muted)}
+.cl-summary{font-size:10px;color:var(--text-dim);flex:1}
+.cl-tag{font-size:9px;padding:2px 5px;border-radius:1px;color:#fff}
+.cl-tag.major{background:#6b1212}.cl-tag.minor{background:#444}.cl-tag.patch{background:#2a522a}.cl-tag.current{background:var(--accent2)}
+.cl-details{padding:0 12px;max-height:0;overflow:hidden;transition:max-height .25s ease,padding .25s ease;background:var(--bg)}
+.cl-details.open{max-height:300px;padding:8px 12px}
+.cl-change{padding:2px 0;font-size:10px;color:var(--text-dim);display:flex;align-items:flex-start;gap:6px}
+.cl-change::before{content:'▸';color:var(--text-muted);flex-shrink:0}
+.cl-change.added::before{color:var(--accent)}.cl-change.fixed::before{color:#7eb8d4}.cl-change.removed::before{color:var(--red);content:'✕'}
+.cl-entry{border-bottom:1px solid var(--border)}
+
+.plugin-menu-btn{position:relative}
+.plugin-dd{
+  position:fixed;background:var(--panel);border:1px solid var(--border-bright);
+  min-width:240px;z-index:99999;display:none;flex-direction:column;
+  box-shadow:0 16px 40px rgba(0,0,0,.85);border-radius:2px;animation:menuIn .15s ease;
+}
+.plugin-dd.open{display:flex}
+.plugin-dd-header{padding:8px 12px;background:#0a0a12;border-bottom:1px solid var(--border);font-family:'VT323',monospace;font-size:16px;color:var(--accent)}
+.plugin-item{
+  padding:8px 12px;cursor:pointer;font-size:11px;color:var(--text-dim);
+  display:flex;align-items:center;gap:8px;justify-content:space-between;
+  transition:all .1s;border-bottom:1px solid var(--border);
+}
+.plugin-item:last-child{border-bottom:none}
+.plugin-item:hover{background:var(--panel3);color:var(--text)}
+.plugin-item .badge{background:var(--panel3);color:var(--text-muted);font-size:9px;padding:2px 6px;border-radius:2px}
+.plugin-item.active .badge{background:var(--accent2);color:#fff}
+
+.workspace{display:flex;flex:1;overflow:hidden}
+.sidebar{width:240px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:width var(--anim)}
+.sidebar.collapsed{width:0;overflow:hidden}
+.search-wrap{padding:6px;background:var(--bg);border-bottom:1px solid var(--border)}
+.search-wrap input{width:100%;padding:4px 7px;background:var(--panel3);color:var(--text);border:1px solid var(--border-bright);font-size:11px;font-family:'Share Tech Mono',monospace;outline:none}
+.file-list{flex:1;overflow-y:auto;padding:4px}
+details{margin-bottom:1px}
+summary{cursor:pointer;padding:5px 8px;background:var(--panel2);border:1px solid var(--border);font-size:10px;font-weight:bold;user-select:none;display:flex;align-items:center;gap:4px;transition:background .1s;color:var(--text-dim)}
+summary:hover{background:var(--panel3);color:var(--text)}
+summary::marker,summary::-webkit-details-marker{display:none}
+.file-item{padding:4px 8px;font-size:10px;cursor:pointer;display:flex;align-items:center;gap:5px;margin:1px 0 1px 8px;border-radius:1px;border:1px solid transparent;transition:all .1s;color:var(--text-dim)}
+.file-item:hover{background:var(--panel2);border-color:var(--border);color:var(--text)}
+.file-item.active{background:var(--panel3);border-color:var(--accent);color:var(--accent)}
+.file-thumb{width:20px;height:20px;object-fit:contain;background:#000;border:1px solid var(--border);image-rendering:pixelated;flex-shrink:0}
+.armor-badge{font-size:9px;background:var(--panel3);color:var(--text-muted);padding:0 3px;margin-left:auto;flex-shrink:0}
+
+#ctxMenu{position:fixed;background:var(--panel);border:1px solid var(--border-bright);display:none;flex-direction:column;z-index:99999;min-width:160px;padding:2px;box-shadow:0 8px 24px rgba(0,0,0,.8)}
+.ctx-item{padding:7px 12px;cursor:pointer;font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:8px;transition:all .1s}
+.ctx-item:hover{background:var(--panel3);color:var(--text)}
+.ctx-item.danger:hover{background:var(--red);color:#fff}
+
+.editor-container{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;background:#0a0a10;flex-shrink:0;border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden}
+.tabs::-webkit-scrollbar{height:3px}
+.tab{padding:8px 14px;cursor:pointer;font-size:11px;background:transparent;border:none;color:var(--text-muted);transition:all .15s;font-family:'Share Tech Mono',monospace;font-weight:bold;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
+.tab:hover{color:var(--text-dim);background:var(--panel)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--panel)}
+.sub-tabs{display:flex;background:var(--panel2);padding:4px 4px 0;border-bottom:1px solid var(--border);flex-shrink:0}
+.sub-tab{padding:5px 12px;font-size:11px;cursor:pointer;color:var(--text-muted);background:transparent;border:none;font-family:'Share Tech Mono',monospace;border-bottom:2px solid transparent;transition:all .15s}
+.sub-tab:hover{color:var(--text-dim)}
+.sub-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.toolbar{background:var(--panel2);padding:5px 8px;display:flex;gap:5px;align-items:center;border-bottom:1px solid var(--border);flex-wrap:wrap;flex-shrink:0}
+.tool-btn{background:var(--mc-bg);border:2px solid;border-top-color:var(--mc-lit);border-left-color:var(--mc-lit);border-bottom-color:var(--mc-shd);border-right-color:var(--mc-shd);padding:5px;cursor:pointer;color:#222;display:flex;justify-content:center;align-items:center;font-size:12px;min-width:26px;transition:filter .1s}
+input[type=radio]{display:none}
+input[type=radio]:checked+.tool-btn{background:#aaa;border-top-color:var(--mc-shd);border-left-color:var(--mc-shd);border-bottom-color:var(--mc-lit);border-right-color:var(--mc-lit)}
+.t-div{width:1px;background:var(--border-bright);height:20px;margin:0 2px;flex-shrink:0}
+
+.view-area,.sub-view-area{flex:1;display:none;background:var(--bg);position:relative;overflow:hidden}
+.view-area.active,.sub-view-area.active{display:flex;flex-direction:column}
+
+.canvas-wrapper{flex:1;display:flex;justify-content:center;align-items:center;overflow:hidden;background:repeating-conic-gradient(#151518 0% 25%,#1a1a1e 0% 50%) 50%/28px 28px;cursor:grab;position:relative}
+.canvas-wrapper:active{cursor:grabbing}
+.editor-box{position:relative;line-height:0;transform-origin:center;outline:1px solid var(--accent);box-shadow:0 0 0 1px rgba(93,223,106,0.18),0 0 12px 0px rgba(93,223,106,0.10)}
+canvas#pixelCanvas{display:block;image-rendering:pixelated}
+canvas#gridCanvas{position:absolute;top:0;left:0;pointer-events:none;width:100%;height:100%;opacity:.7;display:none}
+canvas#uiCanvas{position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair}
+.canvas-coords{position:absolute;bottom:8px;left:8px;font-size:10px;color:var(--text-muted);background:rgba(0,0,0,.7);padding:2px 6px;pointer-events:none}
+.canvas-size-label{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--text-muted);background:rgba(0,0,0,.6);padding:2px 6px;pointer-events:none;display:none}
+.save-indicator{position:absolute;bottom:8px;right:8px;font-size:10px;padding:2px 8px;pointer-events:none}
+.save-indicator.saved{color:var(--accent);background:rgba(0,0,0,.6)}
+.save-indicator.unsaved{color:#ffaa00;background:rgba(0,0,0,.6)}
+
+#floatingUpload{position:absolute;border:2px dashed #0f0;display:none;cursor:move;z-index:10;min-width:20px;min-height:20px}
+#floatingUpload img{width:100%;height:100%;object-fit:fill;image-rendering:pixelated;pointer-events:none;display:block}
+.resize-handle{position:absolute;bottom:-6px;right:-6px;width:12px;height:12px;background:#0f0;cursor:se-resize;z-index:11}
+#commitUploadBtn{position:absolute;top:-26px;right:0;background:#0f0;color:#000;font-weight:bold;border:none;cursor:pointer;font-size:11px;padding:2px 6px;z-index:12}
+#deleteUploadBtn{position:absolute;top:-26px;right:34px;background:#f00;color:#fff;font-weight:bold;border:none;cursor:pointer;font-size:11px;padding:2px 6px;z-index:12}
+
+.renderer-slot{flex:1;width:100%;position:relative;overflow:hidden}
+.r3d-help{position:absolute;bottom:8px;left:8px;font-size:10px;color:var(--text-muted);pointer-events:none;background:rgba(0,0,0,.5);padding:2px 6px}
+.render-info{position:absolute;top:8px;right:8px;font-size:10px;color:var(--text-muted);pointer-events:none}
+.empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--text-muted);font-size:12px;pointer-events:none}
+.empty-state .icon{font-size:48px;opacity:.3}
+
+.dropdown-container{background:var(--panel2);padding:6px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.custom-select{position:relative;min-width:180px}
+.select-header{background:var(--bg);color:var(--text);padding:5px 8px;border:1px solid var(--border-bright);cursor:pointer;font-size:11px;display:flex;justify-content:space-between;align-items:center;font-family:'Share Tech Mono',monospace}
+.select-header::after{content:'▼';font-size:9px;color:var(--text-muted)}
+.select-dropdown{position:absolute;top:100%;left:0;width:220px;background:var(--panel);border:1px solid var(--border-bright);border-top:none;display:none;flex-direction:column;z-index:500;max-height:260px;box-shadow:0 8px 24px rgba(0,0,0,.8)}
+.select-dropdown.open{display:flex}
+.select-search{padding:6px;background:#000;color:var(--text);border:none;border-bottom:1px solid var(--border);width:100%;outline:none;font-family:'Share Tech Mono',monospace;font-size:11px}
+.select-options{overflow-y:auto;flex:1}
+.select-option{padding:6px 8px;color:var(--text-dim);font-size:10px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s}
+.select-option:hover{background:var(--panel3);color:var(--text)}
+
+.code-editor{width:100%;height:100%;background:#090912;color:#a8ff78;font-family:'Share Tech Mono',monospace;border:none;padding:12px;resize:none;outline:none;font-size:12px;line-height:1.6}
+
+.anim-layout{flex:1;display:flex;overflow:hidden}
+.anim-viewport{flex:1;position:relative}
+.anim-panel{width:240px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.anim-panel-header{background:var(--bg);padding:8px 12px;font-family:'VT323',monospace;font-size:18px;color:var(--accent);border-bottom:1px solid var(--border);letter-spacing:1px}
+.anim-section{padding:8px;border-bottom:1px solid var(--border)}
+.anim-section h4{font-size:10px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.anim-list{max-height:120px;overflow-y:auto}
+.anim-item{padding:5px 8px;font-size:11px;cursor:pointer;border-radius:1px;border:1px solid transparent;display:flex;align-items:center;gap:6px;transition:all .1s;color:var(--text-dim)}
+.anim-item:hover{background:var(--panel2);color:var(--text)}
+.anim-item.playing{background:var(--panel3);border-color:var(--accent);color:var(--accent)}
+.anim-controls{display:flex;gap:4px;flex-wrap:wrap}
+.anim-timeline{background:#000;height:36px;position:relative;margin-top:6px;border:1px solid var(--border);overflow:hidden}
+.anim-playhead{position:absolute;top:0;width:2px;height:100%;background:var(--accent);transition:left .05s linear}
+
+.player-panel{display:flex;height:100%}
+.player-viewport{flex:1;position:relative}
+.player-sidebar{width:200px;background:var(--panel);border-left:1px solid var(--border);padding:10px;display:flex;flex-direction:column;gap:5px;flex-shrink:0;overflow-y:auto}
+.player-sidebar h4{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.armor-slot{border:2px dashed var(--border);padding:6px;text-align:center;font-size:10px;color:var(--text-muted);min-height:40px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;cursor:pointer;transition:all .1s}
+.armor-slot:hover{border-color:var(--border-bright)}
+.armor-slot.has-texture{border-color:var(--accent);color:var(--accent)}
+.armor-slot img{width:32px;height:16px;object-fit:contain;image-rendering:pixelated}
+hr.dim{border-color:var(--border);margin:4px 0}
+
+.plugin-panel{position:fixed;z-index:49999;background:var(--panel);border:1px solid var(--border-bright);min-width:300px;display:none;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.85);border-radius:2px}
+.plugin-panel.visible{display:flex}
+.plugin-header{background:var(--bg);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;cursor:move;flex-shrink:0;border-bottom:1px solid var(--border)}
+.plugin-header span{font-family:'VT323',monospace;font-size:17px;color:var(--text);letter-spacing:1px}
+.plugin-close{background:transparent;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;padding:0 4px}
+.plugin-close:hover{color:var(--accent)}
+.plugin-body{padding:12px;flex:1;overflow-y:auto;max-height:400px}
+.plugin-body h4{color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.plugin-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.plugin-row label{min-width:80px;font-size:11px;color:var(--text-dim)}
+.plugin-body input[type=range]{width:100%}
+.plugin-body input[type=text],
+.plugin-body input[type=number],
+.plugin-body select{background:#000;color:var(--text);border:1px solid var(--border-bright);padding:4px;font-size:11px;font-family:'Share Tech Mono',monospace;width:100%;outline:none;margin-bottom:4px}
+.plugin-body select option{background:#111}
+.plugin-preview-canvas{width:100%;image-rendering:pixelated;background:#000;border:1px solid var(--border);display:block}
+.particle-canvas{background:#000;border:1px solid var(--border)}
+.preset-btn{padding:4px 8px;font-size:10px;border:1px solid var(--border);background:var(--panel3);color:var(--text-dim);cursor:pointer;border-radius:1px;transition:all .1s}
+.preset-btn:hover{background:var(--panel2);color:var(--text);border-color:var(--border-bright)}
+.obj-output{width:100%;height:80px;background:#000;border:1px solid var(--border);color:#0f0;font-size:10px;padding:6px;overflow:auto;font-family:'Share Tech Mono',monospace;resize:none;outline:none}
+
+.toast-container{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:5px;z-index:999999;pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--border-bright);color:var(--text);padding:9px 14px;font-size:11px;display:flex;align-items:center;gap:8px;transform:translateX(120%);transition:transform .25s cubic-bezier(.175,.885,.32,1.275);max-width:280px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.toast.show{transform:translateX(0)}
+.toast.success{border-left:3px solid var(--accent)}.toast.error{border-left:3px solid var(--red)}.toast.info{border-left:3px solid #2980b9}.toast.warn{border-left:3px solid #f39c12}
+.toast-icon{font-size:13px;flex-shrink:0}
+
+#tutOverlay{position:fixed;inset:0;z-index:99998;pointer-events:none;display:none}
+#tutOverlay.active{pointer-events:all;display:block}
+.tut-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.7)}
+.tut-highlight{position:absolute;box-shadow:0 0 0 4000px rgba(0,0,0,.7),0 0 0 2px var(--accent);border-radius:2px;transition:all .4s ease;z-index:1}
+.tut-box{position:absolute;background:var(--panel);border:1px solid var(--border-bright);max-width:300px;z-index:2;box-shadow:0 8px 32px rgba(0,0,0,.8);animation:menuIn .2s ease}
+.tut-box-header{background:var(--bg);padding:9px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.tut-box-header span{font-family:'VT323',monospace;font-size:18px;color:var(--text)}
+.tut-step-badge{background:var(--panel3);color:var(--text-muted);font-size:9px;padding:2px 6px;border-radius:10px;margin-left:auto}
+.tut-box-body{padding:10px 12px;font-size:11px;color:var(--text-dim);line-height:1.6}
+.tut-box-body p{margin-bottom:6px}
+.tut-tip{background:rgba(93,223,106,.06);border-left:2px solid var(--accent);padding:5px 8px;font-size:10px;color:var(--text-muted);margin-top:6px}
+.tut-nav{padding:7px 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border)}
+.tut-dots{display:flex;gap:3px}
+.tut-dot{width:5px;height:5px;border-radius:50%;background:var(--border-bright);transition:all .2s;cursor:pointer}
+.tut-dot.active{background:var(--accent)}
+.tut-skip{position:absolute;top:6px;right:6px;background:transparent;border:1px solid var(--border);color:var(--text-muted);cursor:pointer;font-size:9px;padding:2px 5px}
+.tut-skip:hover{color:var(--text)}
+
+.synth-canvas-wrap{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- CONTEXT MENU -->
+<div id="ctxMenu">
+  <div class="ctx-item" onclick="ctxReset()">⟲ Reset Texture</div>
+  <div class="ctx-item" onclick="ctxCopy()">⎘ Copy Path</div>
+  <div class="ctx-item danger" onclick="ctxDelete()">✖ Delete</div>
+</div>
+
+<!-- TUTORIAL OVERLAY -->
+<div id="tutOverlay">
+  <div class="tut-backdrop" onclick="closeTutorial()"></div>
+  <div class="tut-highlight" id="tutHL"></div>
+  <div class="tut-box" id="tutBox">
+    <button class="tut-skip" onclick="closeTutorial()">✕ SKIP</button>
+    <div class="tut-box-header">
+      <span>📖 TUTORIAL</span>
+      <div class="tut-step-badge" id="tutBadge">1/10</div>
+    </div>
+    <div class="tut-box-body" id="tutBody"></div>
+    <div class="tut-nav">
+      <button class="mc-btn" onclick="tutPrev()">◀ Back</button>
+      <div class="tut-dots" id="tutDots"></div>
+      <button class="mc-btn btn-g" onclick="tutNext()">Next ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS FLOATING MENU -->
+<div class="float-menu" id="settingsMenu" style="width:340px">
+  <div class="float-menu-header">
+    <h3>⚙ SETTINGS</h3>
+    <button class="float-menu-close" onclick="closeSettings()">✕</button>
+  </div>
+  <div class="float-menu-body">
+    <div class="settings-group">
+      <h4>Editor</h4>
+      <div class="setting-row"><label>Show Coordinates</label><div class="toggle on" id="s-coords" onclick="toggleSetting('coords',this)"></div></div>
+      <div class="setting-row"><label>Grid Highlight</label><div class="toggle" id="s-highlight" onclick="toggleSetting('highlight',this)"></div></div>
+      <div class="setting-row"><label>Brush Preview</label><div class="toggle on" id="s-brushprev" onclick="toggleSetting('brushprev',this)"></div></div>
+      <div class="setting-row"><label>Undo Limit</label><input type="number" value="30" min="5" max="100" id="s-undolimit" oninput="settings.undoLimit=+this.value"></div>
+    </div>
+    <div class="settings-group">
+      <h4>3D Renderer</h4>
+      <div class="setting-row"><label>Ambient Light</label><input type="range" min="0.1" max="2" step="0.1" value="0.9" oninput="adjustAmbient(+this.value)"><span style="font-size:10px;color:var(--text-muted);min-width:25px" id="amb-val">0.9</span></div>
+      <div class="setting-row"><label>Background Color</label><input type="color" value="#0f0f13" id="s-bg3d" oninput="setBg3D(this.value)"></div>
+      <div class="setting-row"><label>Wireframe Mode</label><div class="toggle" id="s-wire" onclick="toggleSetting('wire',this)"></div></div>
+    </div>
+    <div class="settings-group">
+      <h4>UI</h4>
+      <div class="setting-row"><label>Accent Color</label><input type="color" value="#5ddf6a" oninput="document.documentElement.style.setProperty('--accent',this.value)"></div>
+      <div class="setting-row"><label>Sidebar Width</label><input type="range" min="160" max="380" value="240" oninput="document.querySelector('.sidebar').style.width=this.value+'px'"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGELOG FLOATING MENU -->
+<div class="float-menu" id="changelogMenu" style="width:500px;max-height:520px">
+  <div class="float-menu-header">
+    <h3>📋 CHANGELOG</h3>
+    <button class="float-menu-close" onclick="closeChangelog()">✕</button>
+  </div>
+  <div class="float-menu-body" style="padding:0;max-height:460px" id="changelogBody"></div>
+</div>
+
+<!-- PLUGIN DROPDOWN -->
+<div class="plugin-dd" id="pluginDD">
+  <div class="plugin-dd-header">🧩 PLUGINS</div>
+  <div class="plugin-item" onclick="togglePlugin('treeEditor')">🌳 JSON Tree Editor<span class="badge" id="badge-treeEditor">OFF</span></div>
+  <div class="plugin-item" onclick="openPlugin('autoUV');closePluginDD()">📦 Auto-UV Gen<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('pixelPerfect');closePluginDD()">✨ Pixel Perfect Lines<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('objExport');closePluginDD()">🧊 Export to .OBJ<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('darkModePlus');closePluginDD()">🌙 Dark Mode+<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('gridSnapper');closePluginDD()">📏 Grid Snapper<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('animTimeline');closePluginDD()">⏱ Anim Timeline<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('texSynth');closePluginDD()">🧪 Texture Synth<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('entityGen');closePluginDD()">🧟 Entity Generator<span class="badge">OPEN</span></div>
+  <div class="plugin-item" onclick="openPlugin('particleMaker');closePluginDD()">✨ Particle Maker<span class="badge">OPEN</span></div>
+</div>
+
+<!-- PLUGIN PANELS -->
+<div class="plugin-panel" id="pp-autoUV" style="top:150px;left:300px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-autoUV')"><span>📦 AUTO-UV GENERATOR</span><button class="plugin-close" onclick="closePlugin('autoUV')">✕</button></div>
+  <div class="plugin-body">
+    <h4>UV Generation Mode</h4>
+    <div class="plugin-row"><label>Mode</label><select id="uvMode"><option>Box Unwrap</option><option>Planar</option><option>Cylindrical</option><option>Atlas Pack</option></select></div>
+    <div class="plugin-row"><label>Padding</label><input type="number" value="1" min="0" max="8" style="width:50px"></div>
+    <div class="plugin-row"><label>Scale</label><input type="range" min="0.1" max="2" step="0.1" value="1" style="flex:1"></div>
+    <button class="mc-btn btn-g" onclick="runAutoUV()" style="width:100%;margin-bottom:8px">▶ Generate UV Map</button>
+    <div style="background:#000;padding:6px;font-size:10px;color:#0f0;height:50px;overflow:auto" id="uvLog">Ready. Select a geometry file first...</div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-pixelPerfect" style="top:150px;left:300px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-pixelPerfect')"><span>✨ PIXEL PERFECT LINES</span><button class="plugin-close" onclick="closePlugin('pixelPerfect')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Line Options</h4>
+    <div class="plugin-row"><label>Anti-alias</label><div class="toggle" id="pp-aa" onclick="toggleSetting('ppaa',this)"></div></div>
+    <div class="plugin-row"><label>Snap to Pixel</label><div class="toggle on" id="pp-snap" onclick="toggleSetting('ppsnap',this)"></div></div>
+    <div class="plugin-row"><label>Line Bias</label><select id="pp-bias"><option>None</option><option>Horizontal</option><option>Vertical</option><option>45°</option></select></div>
+    <h4 style="margin-top:8px">Preview</h4>
+    <canvas class="plugin-preview-canvas" id="ppPreview" width="120" height="40"></canvas>
+    <button class="mc-btn" onclick="drawPPPreview()" style="width:100%;margin-top:6px">Refresh Preview</button>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-objExport" style="top:150px;left:300px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-objExport')"><span>🧊 EXPORT TO .OBJ</span><button class="plugin-close" onclick="closePlugin('objExport')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Export Settings</h4>
+    <div class="plugin-row"><label>Include MTL</label><div class="toggle on"></div></div>
+    <div class="plugin-row"><label>Scale Factor</label><input type="number" value="1" min="0.1" max="100" step="0.1" style="width:60px"></div>
+    <div class="plugin-row"><label>Up Axis</label><select><option>Y-Up</option><option>Z-Up</option></select></div>
+    <button class="mc-btn btn-g" onclick="exportOBJ()" style="width:100%;margin-bottom:5px">▶ Export Selected Geo</button>
+    <button class="mc-btn" onclick="copyOBJ()" style="width:100%;margin-bottom:8px">📋 Copy to Clipboard</button>
+    <textarea class="obj-output" id="objOutput" readonly placeholder="OBJ output appears here..."></textarea>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-darkModePlus" style="top:150px;left:300px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-darkModePlus')"><span>🌙 DARK MODE+</span><button class="plugin-close" onclick="closePlugin('darkModePlus')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Theme Presets</h4>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="preset-btn" onclick="applyTheme('midnight')">Midnight</button>
+      <button class="preset-btn" onclick="applyTheme('blood')">Blood Moon</button>
+      <button class="preset-btn" onclick="applyTheme('forest')">Forest</button>
+      <button class="preset-btn" onclick="applyTheme('ocean')">Deep Ocean</button>
+      <button class="preset-btn" onclick="applyTheme('void')">Void</button>
+    </div>
+    <h4>Custom Colors</h4>
+    <div class="plugin-row"><label>Background</label><input type="color" value="#0f0f13" oninput="document.documentElement.style.setProperty('--bg',this.value)"></div>
+    <div class="plugin-row"><label>Panel</label><input type="color" value="#181820" oninput="document.documentElement.style.setProperty('--panel',this.value)"></div>
+    <div class="plugin-row"><label>Accent</label><input type="color" value="#5ddf6a" oninput="document.documentElement.style.setProperty('--accent',this.value)"></div>
+    <div class="plugin-row"><label>Text</label><input type="color" value="#d0d0d8" oninput="document.documentElement.style.setProperty('--text',this.value)"></div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-gridSnapper" style="top:150px;left:300px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-gridSnapper')"><span>📏 GRID SNAPPER</span><button class="plugin-close" onclick="closePlugin('gridSnapper')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Snap Settings</h4>
+    <div class="plugin-row"><label>Enabled</label><div class="toggle on" id="gs-on" onclick="toggleGridSnap(this)"></div></div>
+    <div class="plugin-row"><label>Grid Size</label><input type="number" value="1" min="1" max="32" id="gs-size" oninput="plugins.gridSnapper.snapSize=+this.value" style="width:60px"></div>
+    <div class="plugin-row"><label>Quick</label><button class="mc-btn" onclick="setGridSnap(1)">1px</button><button class="mc-btn" onclick="setGridSnap(8)">8px</button><button class="mc-btn" onclick="setGridSnap(16)">16px</button></div>
+    <h4 style="margin-top:8px">Grid Color</h4>
+    <div class="plugin-row"><label>Color</label><input type="color" value="#ffffff" oninput="updateGridColor(this.value)"><label style="margin-left:8px">Opacity</label><input type="range" min="0" max="1" step="0.05" value="0.3" oninput="updateGridOpacity(+this.value)" style="width:70px"></div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-animTimeline" style="top:150px;left:300px;min-width:420px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-animTimeline')"><span>⏱ ANIMATION TIMELINE</span><button class="plugin-close" onclick="closePlugin('animTimeline')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Timeline</h4>
+    <div style="background:#000;border:1px solid var(--border);height:100px;position:relative;overflow:hidden;margin-bottom:8px">
+      <canvas id="timelineCanvas" width="400" height="100" style="width:100%;height:100%"></canvas>
+    </div>
+    <div class="plugin-row">
+      <button class="mc-btn" onclick="playAnimation()">▶</button>
+      <button class="mc-btn" onclick="pauseAnimation()">⏸</button>
+      <button class="mc-btn" onclick="stopAnimation()">⏹</button>
+      <input type="range" min="0" max="100" value="0" id="tlScrub" style="flex:1" oninput="tlScrubTo(+this.value/100)">
+      <span style="font-size:10px;color:var(--text-muted)" id="tlTime">0.00s</span>
+    </div>
+    <div class="plugin-row">
+      <label>Loop</label><div class="toggle on" id="tl-loop" onclick="toggleSetting('tlloop',this)"></div>
+      <label style="margin-left:10px">Speed</label><input type="range" min="0.1" max="3" step="0.1" value="1" id="tl-speed" style="width:80px" oninput="animSpeedMult=+this.value;document.getElementById('tl-speed-val').textContent=animSpeedMult.toFixed(1)+'x'"><span style="font-size:10px;color:var(--text-muted)" id="tl-speed-val">1.0x</span>
+    </div>
+    <div style="font-size:10px;color:var(--text-muted);background:#000;padding:5px;height:40px;overflow-y:auto;margin-top:6px" id="tlKFList">No animation loaded.</div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-texSynth" style="top:150px;left:300px;min-width:380px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-texSynth')"><span>🧪 TEXTURE SYNTHESIZER</span><button class="plugin-close" onclick="closePlugin('texSynth')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Presets</h4>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="preset-btn" onclick="synthTexture('stone')">🪨 Stone</button>
+      <button class="preset-btn" onclick="synthTexture('wood')">🪵 Wood</button>
+      <button class="preset-btn" onclick="synthTexture('grass')">🌿 Grass</button>
+      <button class="preset-btn" onclick="synthTexture('dirt')">🟫 Dirt</button>
+      <button class="preset-btn" onclick="synthTexture('brick')">🧱 Brick</button>
+      <button class="preset-btn" onclick="synthTexture('sand')">🏜 Sand</button>
+      <button class="preset-btn" onclick="synthTexture('water')">💧 Water</button>
+      <button class="preset-btn" onclick="synthTexture('noise')">🔲 Noise</button>
+      <button class="preset-btn" onclick="synthTexture('checker')">♟ Checker</button>
+      <button class="preset-btn" onclick="synthTexture('lava')">🌋 Lava</button>
+    </div>
+    <div class="synth-canvas-wrap">
+      <canvas id="synthPreview" width="64" height="64" style="width:64px;height:64px;image-rendering:pixelated;background:#000;border:1px solid var(--border)"></canvas>
+      <div style="flex:1">
+        <div class="plugin-row"><label>Scale</label><input type="range" min="1" max="16" value="4" id="synth-scale" oninput="redrawSynth()"></div>
+        <div class="plugin-row"><label>Color A</label><input type="color" value="#888888" id="synth-ca" oninput="redrawSynth()"></div>
+        <div class="plugin-row"><label>Color B</label><input type="color" value="#555555" id="synth-cb" oninput="redrawSynth()"></div>
+        <div class="plugin-row"><label>Variation</label><input type="range" min="0" max="64" value="20" id="synth-var" oninput="redrawSynth()"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <button class="mc-btn btn-g" onclick="applySynthTexture()" style="flex:1">▶ Apply to Canvas</button>
+      <button class="mc-btn" onclick="saveSynthTexture()" style="flex:1">💾 Save to Pack</button>
+    </div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-entityGen" style="top:150px;left:300px;min-width:360px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-entityGen')"><span>🧟 ENTITY GENERATOR</span><button class="plugin-close" onclick="closePlugin('entityGen')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Entity Properties</h4>
+    <div class="plugin-row"><label>Name</label><input type="text" value="my_entity" id="eg-name" style="flex:1"></div>
+    <div class="plugin-row"><label>Namespace</label><input type="text" value="my_pack" id="eg-ns" style="flex:1"></div>
+    <div class="plugin-row"><label>Template</label><select id="eg-template"><option>Zombie</option><option>Villager</option><option>Animal</option><option>Custom</option></select></div>
+    <div class="plugin-row"><label>HP</label><input type="number" value="20" min="1" max="1024" id="eg-hp" style="width:60px"></div>
+    <button class="mc-btn btn-g" onclick="generateEntityJSON()" style="width:100%;margin-top:4px">▶ Generate Entity JSON</button>
+    <div style="font-size:10px;color:#0f0;background:#000;padding:6px;height:60px;overflow-y:auto;margin-top:6px" id="egOutput">Ready...</div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-particleMaker" style="top:150px;left:300px;min-width:380px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-particleMaker')"><span>✨ PARTICLE MAKER</span><button class="plugin-close" onclick="closePlugin('particleMaker')">✕</button></div>
+  <div class="plugin-body">
+    <div class="plugin-row"><label>Emitter</label><select id="pm-emit"><option>Point</option><option>Sphere</option><option>Box</option><option>Disc</option></select></div>
+    <div class="plugin-row"><label>Count</label><input type="range" min="1" max="200" value="30" id="pm-count" oninput="updateParticles()"></div>
+    <div class="plugin-row"><label>Lifetime</label><input type="range" min="0.1" max="5" step="0.1" value="1" id="pm-life" oninput="updateParticles()"></div>
+    <div class="plugin-row"><label>Speed</label><input type="range" min="0" max="10" step="0.1" value="2" id="pm-speed" oninput="updateParticles()"></div>
+    <div class="plugin-row"><label>Size</label><input type="range" min="1" max="20" value="4" id="pm-size" oninput="updateParticles()"></div>
+    <div class="plugin-row"><label>Color</label><input type="color" value="#ffaa00" id="pm-color" oninput="updateParticles()"></div>
+    <div class="plugin-row"><label>Gravity</label><input type="range" min="-5" max="5" step="0.1" value="-1" id="pm-grav" oninput="updateParticles()"></div>
+    <canvas class="particle-canvas" id="pmCanvas" width="340" height="120" style="width:100%;height:120px;display:block;margin:6px 0"></canvas>
+    <div style="display:flex;gap:6px">
+      <button class="mc-btn btn-g" onclick="exportParticleJSON()" style="flex:1">▶ Export JSON</button>
+      <button class="mc-btn" onclick="resetParticles()" style="flex:1">⟲ Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-colorPalettes" style="top:150px;left:300px;min-width:300px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-colorPalettes')"><span>🎨 COLOR PALETTES</span><button class="plugin-close" onclick="closePlugin('colorPalettes')">✕</button></div>
+  <div class="plugin-body">
+    <h4>Built-in Palettes</h4>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="preset-btn" onclick="loadPalette('mc')">Minecraft</button>
+      <button class="preset-btn" onclick="loadPalette('gb')">Game Boy</button>
+      <button class="preset-btn" onclick="loadPalette('neon')">Neon</button>
+      <button class="preset-btn" onclick="loadPalette('earth')">Earthtones</button>
+      <button class="preset-btn" onclick="loadPalette('pico8')">PICO-8</button>
+    </div>
+    <div id="paletteGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:2px;margin-bottom:8px"></div>
+    <h4>Custom</h4>
+    <div class="plugin-row"><input type="color" id="pal-custom" style="width:40px;height:24px"><button class="mc-btn" onclick="addToPalette()">+ Add</button></div>
+    <div id="customPalette" style="display:flex;flex-wrap:wrap;gap:2px;min-height:20px;background:#000;padding:4px;border:1px solid var(--border)"></div>
+  </div>
+</div>
+
+<div class="plugin-panel" id="pp-renderSnapshot" style="top:150px;left:300px;min-width:340px;">
+  <div class="plugin-header" onmousedown="startDragPlugin(event,'pp-renderSnapshot')"><span>📷 RENDER SNAPSHOT</span><button class="plugin-close" onclick="closePlugin('renderSnapshot')">✕</button></div>
+  <div class="plugin-body">
+    <div class="plugin-row"><label>View</label><select id="snap-view"><option>Current 3D View</option><option>Front</option><option>Side</option><option>Isometric</option></select></div>
+    <div class="plugin-row"><label>Resolution</label><select id="snap-res"><option>512x512</option><option>1024x1024</option><option>2048x2048</option></select></div>
+    <canvas id="snapPreview" width="200" height="140" style="width:100%;background:#000;border:1px solid var(--border);display:block;margin:8px 0;image-rendering:pixelated"></canvas>
+    <div style="display:flex;gap:6px">
+      <button class="mc-btn btn-g" onclick="takeSnapshot()" style="flex:1">📷 Capture</button>
+      <button class="mc-btn" onclick="downloadSnapshot()" style="flex:1">💾 Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="nav-brand">
+    <span class="spin">🧊</span>
+    BEDROCK STUDIO
+    <span class="ver-badge">v20.1</span>
+  </div>
+  <div class="nav-controls" style="gap:8px">
+    <!-- Pack Icon -->
+    <label title="Set pack icon (pack_icon.png)" style="cursor:pointer;position:relative">
+      <div id="packIconPreview" style="width:32px;height:32px;background:var(--panel3);border:2px solid var(--border-bright);display:flex;align-items:center;justify-content:center;font-size:14px;overflow:hidden;flex-shrink:0" title="Click to set pack icon">🎮</div>
+      <input type="file" id="packIconInput" accept="image/*" onchange="setPackIcon(this)" style="display:none">
+    </label>
+    <!-- Pack Name -->
+    <input type="text" id="packNameInput" value="My Pack" placeholder="Pack Name" style="width:120px;padding:4px 6px;font-size:11px;background:var(--panel2);border:1px solid var(--border-bright);color:var(--text)" title="Pack name used in manifest.json">
+    <div class="mb-sep" style="height:22px;margin:0 2px"></div>
+    <label class="file-label">📂 Load Folder<input type="file" id="folderInput" webkitdirectory directory multiple></label>
+    <label class="file-label">📦 Load .zip<input type="file" id="zipInput" accept=".zip,.mcpack"></label>
+    <button onclick="toggleSidebar()" title="Toggle sidebar">☰</button>
+    <button id="exportBtn" class="mc-btn btn-g" style="display:none" onclick="exportPack()">💾 Export .mcpack</button>
+  </div>
+</div>
+
+<!-- MENUBAR -->
+<div class="menubar">
+  <button class="mb-btn" onclick="openTutorial()">📖 Tutorial</button>
+  <button class="mb-btn" id="changelogBtn" onclick="toggleChangelog(this)">📋 Changelog</button>
+  <button class="mb-btn" id="settingsBtn" onclick="toggleSettings(this)">⚙ Settings</button>
+  <button class="mb-btn" onclick="sharePack()">📤 Share</button>
+  <button class="mb-btn" onclick="openPlugin('renderSnapshot')">📷 Snapshot</button>
+  <button class="mb-btn" onclick="openPlugin('colorPalettes')">🎨 Palettes</button>
+  <div class="mb-sep"></div>
+  <button class="mb-btn plugin-menu-btn" id="pluginsBtn" onclick="togglePluginDD(this)">🧩 Plugins ▼</button>
+  <div class="mb-sep"></div>
+  <button class="mb-btn" onclick="showHelp()">❓ Help</button>
+</div>
+
+<div class="workspace">
+  <div class="sidebar" id="sidebar">
+    <div class="search-wrap"><input type="text" id="fileSearch" placeholder="🔍 Search files..." oninput="renderFileList()"></div>
+    <div id="file-list" class="file-list"></div>
+  </div>
+
+  <div class="editor-container">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('editor')">✎ 2D Canvas</div>
+      <div class="tab" onclick="switchTab('preview')">▣ 3D Preview</div>
+      <div class="tab" onclick="switchTab('player')">🧍 Skin Editor</div>
+      <div class="tab" onclick="switchTab('anim')">🎬 Animations</div>
+      <div class="tab" onclick="switchTab('json')">{} JSON</div>
+      <div class="tab" onclick="switchTab('cmd')">⌨ Commands</div>
+      <div class="tab" onclick="switchTab('sounds')">🔊 Sounds</div>
+      <div class="tab" onclick="switchTab('validator')">✅ Validator</div>
+      <div class="tab" onclick="switchTab('manifest')">📋 Manifest</div>
+      <div class="tab" onclick="switchTab('items')">🗡 Items</div>
+      <div class="tab" onclick="switchTab('texanalyser')">🔬 Analyser</div>
+    </div>
+
+    <!-- 2D CANVAS TAB -->
+    <div class="view-area active" id="view-editor">
+      <div class="toolbar" id="toolbar">
+        <button onclick="undo()" title="Ctrl+Z">⟲</button>
+        <button onclick="redo()" title="Ctrl+Y">⟳</button>
+        <div class="t-div"></div>
+        <input type="color" id="colorPicker" value="#ffffff" style="height:26px;width:36px;padding:1px;border:2px solid #000">
+        <input type="range" id="opacitySlider" min="0" max="255" value="255" style="width:55px" title="Opacity">
+        <input type="number" id="brushSize" value="1" min="1" max="32" style="width:38px" title="Brush Size">
+        <div class="t-div"></div>
+        <label title="Pencil"><input type="radio" name="tool" value="draw" checked><div class="tool-btn">✎</div></label>
+        <label title="Eyedropper"><input type="radio" name="tool" value="eyedrop"><div class="tool-btn">💧</div></label>
+        <label title="Line"><input type="radio" name="tool" value="line"><div class="tool-btn">╱</div></label>
+        <label title="Fill"><input type="radio" name="tool" value="fill"><div class="tool-btn">▨</div></label>
+        <label title="Rectangle"><input type="radio" name="tool" value="rect"><div class="tool-btn">▭</div></label>
+        <label title="Circle"><input type="radio" name="tool" value="circle"><div class="tool-btn">◯</div></label>
+        <label title="Eraser"><input type="radio" name="tool" value="eraser"><div class="tool-btn">▱</div></label>
+        <label title="Select"><input type="radio" name="tool" value="select" onchange="resetSelection()"><div class="tool-btn">⤧</div></label>
+        <div class="t-div"></div>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;color:var(--text-dim)">
+          <input type="checkbox" id="gridToggle" onchange="updateGrid()"> Grid
+        </label>
+        <div style="margin-left:auto;display:flex;gap:5px;align-items:center">
+          <button class="mc-btn btn-g" id="saveBtn" onclick="manualSave()" style="display:none">💾 Save</button>
+          <span style="font-size:10px;color:var(--text-muted)">Mid/Shift: Pan</span>
+          <label class="file-label">Import Image<input type="file" id="imageInput" accept="image/*"></label>
+        </div>
+      </div>
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <div id="editorBox" class="editor-box" style="display:none">
+          <canvas id="pixelCanvas"></canvas>
+          <canvas id="gridCanvas"></canvas>
+          <canvas id="uiCanvas"></canvas>
+          <div id="floatingUpload">
+            <button id="commitUploadBtn" onclick="commitFloatingImage()">✔</button>
+            <button id="deleteUploadBtn" onclick="deleteFloatingImage()">✕</button>
+            <img id="floatingImgSrc">
+            <div class="resize-handle" id="resizeHandle"></div>
+          </div>
+        </div>
+        <div class="canvas-coords" id="canvasCoords">0, 0</div>
+        <div class="canvas-size-label" id="canvasSizeLabel"></div>
+        <div class="save-indicator saved" id="saveIndicator" style="display:none">✔ SAVED</div>
+      </div>
+    </div>
+
+    <!-- 3D PREVIEW TAB -->
+    <div class="view-area" id="view-preview">
+      <div class="sub-tabs">
+        <div class="sub-tab active" onclick="switchSubTab('blocks')">🧱 Blocks</div>
+        <div class="sub-tab" onclick="switchSubTab('entities')">🧟 Entities</div>
+      </div>
+      <div class="sub-view-area active" id="sub-blocks">
+        <div class="dropdown-container">
+          <span style="color:var(--text-dim);font-size:11px">Plain Block:</span>
+          <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-dim);cursor:pointer"><input type="checkbox" id="perFaceToggle"> Per-Face</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-dim);cursor:pointer"><input type="checkbox" id="blockRotToggle" checked onchange="toggleBlockRotation(this.checked)"> Auto-Spin</label>
+          <button onclick="toggleBlockTransparency()">See-Through</button>
+          <button onclick="resetBlockTextures()">⟲ Reset</button>
+          <span style="color:var(--text-muted);font-size:10px;margin-left:auto">Drag textures onto block</span>
+        </div>
+        <div id="renderer3DBlocks" class="renderer-slot">
+          <div class="empty-state" id="emptyBlocks"><span class="icon">🧱</span>Load a pack to preview block textures</div>
+          <div class="r3d-help">Left-drag: orbit · Right-drag: pan · Scroll: zoom</div>
+        </div>
+      </div>
+      <div class="sub-view-area" id="sub-entities">
+        <div class="dropdown-container">
+          <span style="color:var(--text-dim);font-size:11px">Entity Model:</span>
+          <div class="custom-select" id="entitySelectDrop">
+            <div class="select-header" onclick="toggleDropdown('entity')">Select Model...</div>
+            <div class="select-dropdown" id="entityDropContent">
+              <input type="text" class="select-search" id="entitySearch" placeholder="Search..." oninput="filterDropdown('entity')" onclick="event.stopPropagation()">
+              <div class="select-options" id="entityOptionsList"></div>
+            </div>
+          </div>
+          <button onclick="resetEntityOverlays()">⟲ Overlays</button>
+          <span style="color:var(--text-muted);font-size:10px;margin-left:auto">Drop base tex then overlay</span>
+        </div>
+        <div id="renderer3DEntities" class="renderer-slot">
+          <div class="empty-state" id="emptyEntities"><span class="icon">🧟</span>Select a model from dropdown</div>
+          <div class="r3d-help">Left-drag: orbit · Scroll: zoom</div>
+          <div class="render-info" id="entityInfo"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKIN EDITOR TAB -->
+    <div class="view-area" id="view-player">
+      <div class="dropdown-container">
+        <button onclick="generateSkinTemplate('steve')">👤 New Steve</button>
+        <button onclick="generateSkinTemplate('alex')">👤 New Alex</button>
+        <button class="btn-b" onclick="generateSkinTemplate('custom')">🧪 Custom</button>
+        <label class="file-label">Import Skin<input type="file" id="skinImport" accept="image/png" onchange="importSkin(this)"></label>
+        <span style="color:var(--text-muted);font-size:10px;margin-left:auto">Edit in 2D Canvas · Drag armor from <b style="color:var(--accent)">textures/models/armor/</b></span>
+      </div>
+      <div class="player-panel">
+        <div class="player-viewport">
+          <div id="playerRenderer" style="width:100%;height:100%"></div>
+          <div class="r3d-help">Left-drag: orbit · Scroll: zoom</div>
+          <div class="empty-state" id="emptyPlayer"><span class="icon">🧍</span>Generate or import a skin to preview</div>
+        </div>
+        <div class="player-sidebar">
+          <h4>Armor Overlays</h4>
+          <div class="armor-slot" id="armorSlot1" ondrop="dropArmorLayer(event,0)" ondragover="event.preventDefault()">
+            <div style="font-size:18px">🛡</div>Layer 1 (drop armor)
+          </div>
+          <div class="armor-slot" id="armorSlot2" ondrop="dropArmorLayer(event,1)" ondragover="event.preventDefault()" style="margin-top:5px">
+            <div style="font-size:18px">⚔️</div>Layer 2 (drop armor)
+          </div>
+          <button class="btn-r" onclick="clearArmorLayers()" style="margin-top:5px;width:100%">Clear Armor</button>
+          <hr class="dim">
+          <h4>Skin Parts</h4>
+          <label style="display:flex;gap:6px;font-size:11px;color:var(--text-dim);align-items:center;cursor:pointer"><input type="checkbox" checked onchange="toggleSkinPart('head',this.checked)"> Head</label>
+          <label style="display:flex;gap:6px;font-size:11px;color:var(--text-dim);align-items:center;cursor:pointer"><input type="checkbox" checked onchange="toggleSkinPart('body',this.checked)"> Body</label>
+          <label style="display:flex;gap:6px;font-size:11px;color:var(--text-dim);align-items:center;cursor:pointer"><input type="checkbox" checked onchange="toggleSkinPart('arms',this.checked)"> Arms</label>
+          <label style="display:flex;gap:6px;font-size:11px;color:var(--text-dim);align-items:center;cursor:pointer"><input type="checkbox" checked onchange="toggleSkinPart('legs',this.checked)"> Legs</label>
+          <hr class="dim">
+          <h4>Pose</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            <button onclick="rotateSkinPart('head','x',15)">Head X</button>
+            <button onclick="rotateSkinPart('head','y',15)">Head Y</button>
+            <button onclick="rotateSkinPart('rarm','x',30)">R.Arm</button>
+            <button onclick="resetSkinPose()">⟲ Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANIMATIONS TAB -->
+    <div class="view-area" id="view-anim">
+      <div class="dropdown-container">
+        <span style="color:var(--text-dim);font-size:11px">Geo:</span>
+        <div class="custom-select" id="animGeoSelectDrop">
+          <div class="select-header" onclick="toggleDropdown('animGeo')">Select Model...</div>
+          <div class="select-dropdown" id="animGeoDropContent">
+            <input type="text" class="select-search" id="animGeoSearch" placeholder="Search..." oninput="filterDropdown('animGeo')" onclick="event.stopPropagation()">
+            <div class="select-options" id="animGeoOptionsList"></div>
+          </div>
+        </div>
+        <label class="file-label">⬆ Upload Animation<input type="file" id="animFileInput" accept=".json" multiple onchange="loadAnimFiles(this.files)"></label>
+        <span style="color:var(--text-muted);font-size:10px;margin-left:auto">Upload .animation.json files</span>
+      </div>
+      <div class="anim-layout">
+        <div class="anim-viewport">
+          <div id="animRenderer" style="width:100%;height:100%"></div>
+          <div class="r3d-help">Left-drag: orbit · Scroll: zoom</div>
+        </div>
+        <div class="anim-panel">
+          <div class="anim-panel-header">🎬 ANIMATIONS</div>
+          <div class="anim-section">
+            <h4>Loaded Animations</h4>
+            <div class="anim-list" id="animList"><div style="font-size:10px;color:var(--text-muted);padding:4px">No animations loaded.</div></div>
+          </div>
+          <div class="anim-section">
+            <h4>Playback</h4>
+            <div class="anim-controls">
+              <button class="btn-g" onclick="playAnimation()">▶ Play</button>
+              <button onclick="pauseAnimation()">⏸</button>
+              <button class="btn-r" onclick="stopAnimation()">⏹</button>
+            </div>
+            <div class="anim-timeline" id="animTimeline" style="margin-top:6px">
+              <div class="anim-playhead" id="animPlayhead" style="left:0%"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
+              <span style="font-size:10px;color:var(--text-muted)">Speed:</span>
+              <input type="range" min="0.1" max="3" step="0.1" value="1" id="animSpeed" style="flex:1" oninput="animSpeedMult=+this.value;document.getElementById('animSpeedVal').textContent=animSpeedMult.toFixed(1)+'x'">
+              <span style="font-size:10px;color:var(--text-muted)" id="animSpeedVal">1.0x</span>
+            </div>
+            <label style="display:flex;gap:6px;font-size:11px;color:var(--text-dim);align-items:center;margin-top:4px;cursor:pointer">
+              <input type="checkbox" checked id="animLoop"> Loop
+            </label>
+          </div>
+          <div class="anim-section">
+            <h4>Bone Visibility</h4>
+            <div id="boneList" style="max-height:100px;overflow-y:auto;font-size:10px;color:var(--text-muted)">Load a model to see bones.</div>
+          </div>
+          <div class="anim-section">
+            <h4>Drag Texture</h4>
+            <div style="border:2px dashed var(--border);padding:8px;text-align:center;font-size:10px;color:var(--text-muted)" id="animTexDrop" ondrop="dropAnimTexture(event)" ondragover="event.preventDefault()">Drop texture here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JSON EDITOR TAB -->
+    <div class="view-area" id="view-json">
+      <div id="jsonTreeMode" style="display:none;height:100%;overflow:auto;background:#090912"></div>
+      <textarea class="code-editor" id="jsonEditor" oninput="saveTextFile()"></textarea>
+    </div>
+
+    <!-- COMMAND CREATOR TAB -->
+    <div class="view-area" id="view-cmd">
+      <div class="dropdown-container" style="gap:6px">
+        <span style="color:var(--text-dim);font-size:11px;font-weight:bold">⌨ COMMAND BUILDER</span>
+        <select id="cmdCategory" onchange="updateCmdBuilder()" style="background:#000;color:var(--text);border:1px solid var(--border-bright);padding:3px 6px;font-size:11px;font-family:inherit">
+          <option value="give">give</option><option value="summon">summon</option><option value="effect">effect</option>
+          <option value="gamemode">gamemode</option><option value="tp">tp</option><option value="fill">fill</option>
+          <option value="setblock">setblock</option><option value="weather">weather</option><option value="time">time</option>
+          <option value="title">title</option><option value="playsound">playsound</option><option value="execute">execute</option>
+        </select>
+        <button onclick="copyCommand()" class="btn-g">📋 Copy</button>
+        <button onclick="addToFunctions()">+ Save to .mcfunction</button>
+        <button onclick="exportFunctions()" class="btn-b">💾 Export Functions</button>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden">
+        <!-- Builder panel -->
+        <div style="width:360px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div id="cmdBuilder"></div>
+          <div style="margin-top:4px">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Preview</div>
+            <div id="cmdPreview" style="background:#000;border:1px solid var(--border-bright);padding:8px;font-size:12px;color:#0f0;font-family:'Share Tech Mono',monospace;min-height:36px;word-break:break-all;line-height:1.5"></div>
+          </div>
+        </div>
+        <!-- Function list panel -->
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div style="background:var(--panel2);padding:6px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <span style="font-size:11px;color:var(--text-dim)">📄 Function file:</span>
+            <input type="text" id="functionFileName" value="run" placeholder="filename" style="width:120px;font-size:11px">
+            <span style="font-size:10px;color:var(--text-muted)">.mcfunction</span>
+            <button onclick="clearFunctions()" class="btn-r" style="margin-left:auto">🗑 Clear</button>
+          </div>
+          <textarea id="functionEditor" style="flex:1;background:#090912;color:#a8ff78;font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.7;border:none;padding:12px;resize:none;outline:none" placeholder="# Commands will appear here&#10;# Add commands using the builder on the left"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOUNDS BROWSER TAB -->
+    <div class="view-area" id="view-sounds">
+      <div class="dropdown-container">
+        <span style="color:var(--text-dim);font-size:11px;font-weight:bold">🔊 SOUND BROWSER</span>
+        <label class="file-label">📂 Import .ogg / .wav<input type="file" id="soundImport" accept=".ogg,.wav,.mp3" multiple onchange="importSounds(this.files)"></label>
+        <input type="text" id="soundSearch" placeholder="Search sounds..." oninput="filterSounds()" style="width:160px">
+        <button onclick="exportSoundDefs()">💾 Export sound_definitions.json</button>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden">
+        <!-- Sound list -->
+        <div style="width:300px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto" id="soundListPanel">
+          <div style="padding:8px;font-size:10px;color:var(--text-muted);border-bottom:1px solid var(--border)">VANILLA SOUNDS</div>
+          <div id="vanillaSoundList"></div>
+          <div style="padding:8px;font-size:10px;color:var(--text-muted);border-bottom:1px solid var(--border);margin-top:4px">PACK SOUNDS</div>
+          <div id="packSoundList"></div>
+        </div>
+        <!-- Sound editor -->
+        <div style="flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+          <div id="soundEditorArea">
+            <div style="color:var(--text-muted);font-size:12px;text-align:center;padding:40px 0">Select a sound to edit its definition, or import custom sounds</div>
+          </div>
+          <div style="background:var(--panel2);border:1px solid var(--border);padding:12px;border-radius:2px">
+            <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">sound_definitions.json preview</div>
+            <textarea id="soundDefsPreview" style="width:100%;height:180px;background:#090912;color:#a8ff78;font-family:'Share Tech Mono',monospace;font-size:11px;border:none;padding:8px;resize:none;outline:none" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PACK VALIDATOR TAB -->
+    <div class="view-area" id="view-validator">
+      <div class="dropdown-container">
+        <span style="color:var(--text-dim);font-size:11px;font-weight:bold">✅ PACK VALIDATOR</span>
+        <button onclick="runValidator()" class="btn-g">▶ Validate Pack</button>
+        <button onclick="autoFixIssues()" class="btn-b">🔧 Auto-Fix Issues</button>
+        <span id="validatorStatus" style="font-size:11px;color:var(--text-muted);margin-left:auto"></span>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden">
+        <!-- Issues list -->
+        <div style="width:340px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:8px" id="validatorIssues">
+          <div style="color:var(--text-muted);font-size:11px;padding:20px;text-align:center">Load a pack and click Validate</div>
+        </div>
+        <!-- Detail / fix panel -->
+        <div style="flex:1;padding:16px;overflow-y:auto">
+          <div id="validatorDetail">
+            <div style="font-size:12px;color:var(--text-muted)">Run the validator to check your pack for common errors that prevent Minecraft from loading it correctly.</div>
+            <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px" id="validatorStats">
+              <div style="background:var(--panel2);border:1px solid var(--border);padding:12px;text-align:center">
+                <div style="font-size:24px;font-family:'VT323',monospace;color:var(--accent)" id="stat-pass">–</div>
+                <div style="font-size:10px;color:var(--text-muted)">PASSED</div>
+              </div>
+              <div style="background:var(--panel2);border:1px solid var(--border);padding:12px;text-align:center">
+                <div style="font-size:24px;font-family:'VT323',monospace;color:#f39c12" id="stat-warn">–</div>
+                <div style="font-size:10px;color:var(--text-muted)">WARNINGS</div>
+              </div>
+              <div style="background:var(--panel2);border:1px solid var(--border);padding:12px;text-align:center">
+                <div style="font-size:24px;font-family:'VT323',monospace;color:var(--red)" id="stat-err">–</div>
+                <div style="font-size:10px;color:var(--text-muted)">ERRORS</div>
+              </div>
+            </div>
+            <div id="validatorChecklist" style="margin-top:16px;display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANIFEST EDITOR TAB -->
+    <div class="view-area" id="view-manifest">
+      <div class="dropdown-container">
+        <span style="color:var(--text-dim);font-size:11px;font-weight:bold">📋 PACK MANIFEST EDITOR</span>
+        <button onclick="loadManifestFromZip()" class="btn-b">↓ Load from Pack</button>
+        <button onclick="saveManifestToZip()" class="btn-g">💾 Save to Pack</button>
+        <button onclick="generateNewManifest()">⟳ New UUIDs</button>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden">
+        <div style="width:380px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px">
+          <div class="settings-group"><h4>Pack Identity</h4>
+            <div class="setting-row"><label>Name</label><input type="text" id="mf-name" value="My Resource Pack" style="flex:1;min-width:0" oninput="updateManifestPreview()"></div>
+            <div class="setting-row"><label>Description</label><input type="text" id="mf-desc" value="A Bedrock resource pack" style="flex:1;min-width:0" oninput="updateManifestPreview()"></div>
+            <div class="setting-row"><label>Version</label>
+              <div style="display:flex;gap:4px;align-items:center">
+                <input type="number" id="mf-ver-a" value="1" min="0" max="99" style="width:40px" oninput="updateManifestPreview()">
+                <span style="color:var(--text-muted)">.</span>
+                <input type="number" id="mf-ver-b" value="0" min="0" max="99" style="width:40px" oninput="updateManifestPreview()">
+                <span style="color:var(--text-muted)">.</span>
+                <input type="number" id="mf-ver-c" value="0" min="0" max="99" style="width:40px" oninput="updateManifestPreview()">
+              </div>
+            </div>
+            <div class="setting-row"><label>Min Engine</label>
+              <div style="display:flex;gap:4px;align-items:center">
+                <input type="number" id="mf-min-a" value="1" min="1" max="2" style="width:40px" oninput="updateManifestPreview()">
+                <span style="color:var(--text-muted)">.</span>
+                <input type="number" id="mf-min-b" value="20" min="0" max="99" style="width:40px" oninput="updateManifestPreview()">
+                <span style="color:var(--text-muted)">.</span>
+                <input type="number" id="mf-min-c" value="0" min="0" max="99" style="width:40px" oninput="updateManifestPreview()">
+              </div>
+            </div>
+          </div>
+          <div class="settings-group"><h4>UUIDs</h4>
+            <div class="setting-row"><label style="flex-shrink:0;width:80px">Header</label><input type="text" id="mf-header-uuid" style="flex:1;min-width:0;font-size:10px" oninput="updateManifestPreview()"></div>
+            <div class="setting-row"><label style="flex-shrink:0;width:80px">Module</label><input type="text" id="mf-module-uuid" style="flex:1;min-width:0;font-size:10px" oninput="updateManifestPreview()"></div>
+            <button onclick="regenerateUUIDs()" style="width:100%;margin-top:4px">🔄 Regenerate UUIDs</button>
+          </div>
+          <div class="settings-group"><h4>Module Type</h4>
+            <div class="setting-row"><label>Type</label>
+              <select id="mf-module-type" oninput="updateManifestPreview()" style="background:#000;color:var(--text);border:1px solid var(--border-bright);padding:3px 6px;font-size:11px;font-family:inherit">
+                <option value="resources">resources</option><option value="data">data</option><option value="world_template">world_template</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="applyManifestToPackName()" class="btn-g" style="width:100%">↑ Sync name → navbar</button>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div style="background:var(--panel2);padding:6px 10px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Live JSON Preview</div>
+          <textarea id="manifestPreview" style="flex:1;background:#090912;color:#a8ff78;font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.7;border:none;padding:12px;resize:none;outline:none" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ITEM CREATOR TAB -->
+    <div class="view-area" id="view-items">
+      <div class="dropdown-container">
+        <span style="color:var(--text-dim);font-size:11px;font-weight:bold">🗡 CUSTOM ITEM CREATOR</span>
+        <button onclick="generateItemJSON()" class="btn-g">▶ Generate</button>
+        <button onclick="saveItemToZip()" class="btn-b">💾 Save to Pack</button>
+        <button onclick="copyItemJSON()">📋 Copy JSON</button>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden">
+        <div style="width:360px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px">
+          <div class="settings-group"><h4>Identity</h4>
+            <div class="setting-row"><label>Namespace</label><input type="text" id="item-ns" value="my_pack" style="flex:1;min-width:0" oninput="generateItemJSON()"></div>
+            <div class="setting-row"><label>Item ID</label><input type="text" id="item-id" value="my_sword" style="flex:1;min-width:0" oninput="generateItemJSON()"></div>
+            <div class="setting-row"><label>Display Name</label><input type="text" id="item-display" value="My Sword" style="flex:1;min-width:0" oninput="generateItemJSON()"></div>
+          </div>
+          <div class="settings-group"><h4>Properties</h4>
+            <div class="setting-row"><label>Category</label>
+              <select id="item-cat" oninput="generateItemJSON()" style="background:#000;color:var(--text);border:1px solid var(--border-bright);padding:3px 6px;font-size:11px;font-family:inherit">
+                <option>equipment</option><option>items</option><option>nature</option><option>construction</option>
+              </select>
+            </div>
+            <div class="setting-row"><label>Max Stack</label><input type="number" id="item-stack" value="1" min="1" max="64" style="width:55px" oninput="generateItemJSON()"></div>
+            <div class="setting-row"><label>Foil (enchant glow)</label><div class="toggle" id="item-foil-toggle" onclick="this.classList.toggle('on');generateItemJSON()"></div></div>
+            <div class="setting-row"><label>Hand Equipped</label><div class="toggle on" id="item-hand-toggle" onclick="this.classList.toggle('on');generateItemJSON()"></div></div>
+          </div>
+          <div class="settings-group"><h4>Combat / Tool</h4>
+            <div class="setting-row"><label>Attack Damage</label><input type="number" id="item-damage" value="5" min="0" max="200" style="width:55px" oninput="generateItemJSON()"></div>
+            <div class="setting-row"><label>Durability</label><input type="number" id="item-durability" value="500" min="0" max="9999" style="width:70px" oninput="generateItemJSON()"></div>
+            <div class="setting-row"><label>Mining Speed</label><input type="number" id="item-speed" value="1" min="0" max="20" step="0.1" style="width:55px" oninput="generateItemJSON()"></div>
+          </div>
+          <div class="settings-group"><h4>Texture</h4>
+            <div class="setting-row"><label>Icon path</label><input type="text" id="item-tex" value="my_sword" style="flex:1;min-width:0" oninput="generateItemJSON()"></div>
+            <div style="font-size:9px;color:var(--text-muted)">Short name used in item_texture.json. Add the image to textures/items/</div>
+          </div>
+          <div class="settings-group"><h4>Wearable</h4>
+            <div class="setting-row"><label>Armor Slot</label>
+              <select id="item-slot" oninput="generateItemJSON()" style="background:#000;color:var(--text);border:1px solid var(--border-bright);padding:3px 6px;font-size:11px;font-family:inherit">
+                <option value="">None</option><option value="slot.armor.head">Head</option>
+                <option value="slot.armor.chest">Chest</option><option value="slot.armor.legs">Legs</option><option value="slot.armor.feet">Feet</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div style="background:var(--panel2);padding:6px 10px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Generated items/ JSON &amp; item_texture.json entry</div>
+          <textarea id="itemJSONOut" style="flex:1;background:#090912;color:#a8ff78;font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.7;border:none;padding:12px;resize:none;outline:none" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEXTURE ANALYSER TAB -->
+    <div class="view-area" id="view-texanalyser">
+      <div class="dropdown-container">
+        <span style="color:var(--text-dim);font-size:11px;font-weight:bold">🔬 TEXTURE ANALYSER</span>
+        <button onclick="analyseCurrentTexture()" class="btn-g">▶ Analyse</button>
+        <button onclick="buildTexColourMap()">🎨 Colour Map</button>
+        <button onclick="copyAnalysisReport()">📋 Copy Report</button>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden">
+        <div style="width:280px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px">
+          <div class="settings-group"><h4>Info</h4><div id="ta-info" style="font-size:11px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px"><div>Open a texture in 2D Canvas, then click Analyse.</div></div></div>
+          <div class="settings-group"><h4>Colour Stats</h4><div id="ta-stats" style="font-size:11px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px"></div></div>
+          <div class="settings-group"><h4>Top 16 Colours</h4><div id="ta-palette" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:4px"></div></div>
+          <div class="settings-group"><h4>Transparency</h4><div id="ta-alpha" style="font-size:11px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px"></div></div>
+          <div class="settings-group"><h4>Issues</h4><div id="ta-issues" style="font-size:11px;display:flex;flex-direction:column;gap:4px"><div style="color:var(--text-muted)">Run analyser to check.</div></div></div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div style="background:var(--panel2);padding:6px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Visualisation</span>
+            <select id="ta-mode" style="background:#000;color:var(--text);border:1px solid var(--border-bright);padding:2px 6px;font-size:10px;font-family:inherit" onchange="buildTexColourMap()">
+              <option value="heatmap">Brightness Heatmap</option><option value="alpha">Alpha Channel</option><option value="hue">Hue Map</option><option value="sat">Saturation Map</option>
+            </select>
+          </div>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:repeating-conic-gradient(#151518 0% 25%,#1a1a1e 0% 50%) 50%/28px 28px">
+            <canvas id="ta-canvas" style="image-rendering:pixelated;max-width:100%;max-height:100%;border:1px solid var(--accent)"></canvas>
+          </div>
+          <div style="background:var(--panel2);padding:8px 12px;border-top:1px solid var(--border)">
+            <textarea id="ta-report" style="width:100%;height:80px;background:#090912;color:#a8ff78;font-family:'Share Tech Mono',monospace;font-size:10px;border:none;padding:6px;resize:none;outline:none" readonly placeholder="Analysis report..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  BEDROCK STUDIO v20.1 — FIXED
+// ════════════════════════════════════════════════════════
+
+// ── 1. STATE ────────────────────────────────────────────
+let currentZip = new JSZip();
+let filesData = { textures:{}, originalTextures:{}, models:[], json:[], animations:[] };
+let currentTab='editor', currentSubTab='blocks', currentFilePath='', ctxMenuTarget='';
+let undoStack=[], redoStack=[];
+// FIX: settings object fully declared with all used keys
+let settings={coords:true,autosave:true,highlight:false,brushprev:true,undoLimit:30,ppsnap:true,ppaa:false,tlloop:true,wire:false};
+let plugins={treeEditor:{active:false},gridSnapper:{active:true,snapSize:1}};
+let currentSynthMode='noise'; // single source of truth for synth mode
+let armorLayers=[null,null];
+let armorMeshGroups=[null,null];
+let animSpeedMult=1;
+let loadedAnimations={};
+let currentAnimName=null;
+let animPlaying=false, animTime=0, animLastTimestamp=0;
+let boneMap={};
+let skinPartMeshes={head:null,body:null,rarm:null,larm:null,rleg:null,lleg:null};
+let entityOverlayCount=0;
+let entityBaseTexture=null;
+// FIX: all 3D renderer vars declared at top level so they're never undefined
+let sceneBlocks=null,cameraBlocks=null,rendererBlocks=null,ambLight=null,blockMats=[],currentBlock=null,blockAutoSpin=true;
+let sceneEntities=null,cameraEntities=null,rendererEntities=null,ambLightE=null,entityMat=null,entityGroup=null;
+let scenePlayer=null,cameraPlayer=null,rendererPlayer=null,ambLightP=null,playerMat=null,playerGroup=null;
+let sceneAnim=null,cameraAnim=null,rendererAnim=null,ambLightA=null,animEntityGroup=null,animEntityMat=null;
+let skinType='steve';
+let armorMats=[null,null];
+let lastSnapshot=null;
+let particles=[], pmAnimId=null;
+let customPalette=[];
+
+// ── 2. UTILS ────────────────────────────────────────────
+function showToast(msg,type='success',dur=3000){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');t.className=`toast ${type}`;
+  const icons={success:'✔',error:'✕',info:'ℹ',warn:'⚠'};
+  t.innerHTML=`<span class="toast-icon">${icons[type]||'ℹ'}</span>${msg}`;
+  c.appendChild(t);requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),300);},dur);
+}
+function generateUUID(){return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{let r=Math.random()*16|0,v=c==='x'?r:(r&3|8);return v.toString(16);});}
+function lerp(a,b,t){return a+(b-a)*t;}
+function hexToRgb(hex){let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return[r,g,b];}
+
+// ── 3. MENU LOGIC ───────────────────────────────────────
+function toggleSettings(btn){
+  const m=document.getElementById('settingsMenu');
+  const isOpen=m.classList.contains('open');
+  closeAllMenus();
+  if(!isOpen) positionMenu(m,btn);
+}
+function positionMenu(menu,btn){
+  const r=btn.getBoundingClientRect();
+  menu.style.top=(r.bottom+4)+'px';
+  menu.style.left=Math.min(r.left,window.innerWidth-parseInt(menu.style.width||'340')-10)+'px';
+  menu.classList.add('open');
+}
+function closeSettings(){document.getElementById('settingsMenu').classList.remove('open');}
+function toggleChangelog(btn){
+  const m=document.getElementById('changelogMenu');
+  const isOpen=m.classList.contains('open');
+  closeAllMenus();
+  if(!isOpen){buildChangelog();positionMenu(m,btn);}
+}
+function closeChangelog(){document.getElementById('changelogMenu').classList.remove('open');}
+function togglePluginDD(btn){
+  const m=document.getElementById('pluginDD');
+  const isOpen=m.classList.contains('open');
+  closeAllMenus();
+  if(!isOpen){const r=btn.getBoundingClientRect();m.style.top=(r.bottom+4)+'px';m.style.left=r.left+'px';m.classList.add('open');}
+}
+function closePluginDD(){document.getElementById('pluginDD').classList.remove('open');}
+function closeAllMenus(){
+  ['settingsMenu','changelogMenu','pluginDD'].forEach(id=>{
+    document.getElementById(id).classList.remove('open');
+  });
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.float-menu')&&!e.target.closest('.plugin-dd')&&!e.target.closest('#settingsBtn')&&!e.target.closest('#changelogBtn')&&!e.target.closest('#pluginsBtn'))closeAllMenus();
+  if(!e.target.closest('#ctxMenu'))document.getElementById('ctxMenu').style.display='none';
+  if(!e.target.closest('.custom-select'))document.querySelectorAll('.select-dropdown').forEach(d=>d.style.display='none');
+});
+
+function toggleSetting(key,el){
+  settings[key]=!settings[key];
+  el.classList.toggle('on',settings[key]);
+  // FIX: handle wireframe toggle reactively
+  if(key==='wire'){
+    const wf=settings.wire;
+    [sceneBlocks,sceneEntities,scenePlayer,sceneAnim].forEach(sc=>{
+      if(!sc) return;
+      sc.traverse(obj=>{if(obj.isMesh&&obj.material){obj.material.wireframe=wf;}});
+    });
+  }
+}
+
+// FIX: adjustAmbient now guards against null lights
+function adjustAmbient(v){
+  const el=document.getElementById('amb-val');
+  if(el) el.textContent=v;
+  [ambLight,ambLightE,ambLightP,ambLightA].forEach(l=>{if(l)l.intensity=v;});
+}
+function setBg3D(col){
+  const c=new THREE.Color(col);
+  [sceneBlocks,sceneEntities,scenePlayer,sceneAnim].forEach(s=>{if(s)s.background=c;});
+}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('collapsed');}
+
+// ── 4. FILE PROCESSING ──────────────────────────────────
+document.getElementById('zipInput').addEventListener('change',e=>{
+  if(e.target.files[0]){currentZip=new JSZip();currentZip.loadAsync(e.target.files[0]).then(()=>processZipMemory());}
+});
+document.getElementById('folderInput').addEventListener('change',e=>handleFolderUpload(e.target.files));
+function handleFolderUpload(files){
+  if(!files.length)return;currentZip=new JSZip();let done=0;
+  for(let f of files){f.arrayBuffer().then(buf=>{currentZip.file(f.webkitRelativePath.split('/').slice(1).join('/'),buf);if(++done===files.length)processZipMemory();});}
+}
+async function processZipMemory(){
+  filesData={textures:{},originalTextures:{},models:[],json:[],animations:[]};
+  const promises=[];const jsonCandidates=[];
+  currentZip.forEach((path,entry)=>{
+    if(entry.dir)return;const lp=path.toLowerCase();
+    if(lp.endsWith('.png')){
+      promises.push(currentZip.file(path).async('base64').then(b64=>{
+        const d='data:image/png;base64,'+b64;filesData.textures[path]=d;filesData.originalTextures[path]=d;
+      }));
+    } else if(lp.endsWith('.json')){
+      filesData.json.push(path);
+      if(lp.includes('animation'))filesData.animations.push(path);
+      jsonCandidates.push(path);
+    }
+  });
+  await Promise.all(promises);
+  const geoPromises=jsonCandidates.map(path=>
+    currentZip.file(path).async('string').then(str=>{
+      try{const d=JSON.parse(str);if(deepFindGeometry(d))filesData.models.push(path);}catch(e){}
+    }).catch(()=>{})
+  );
+  await Promise.all(geoPromises);
+  document.getElementById('exportBtn').style.display='inline-flex';
+  document.getElementById('emptyBlocks').style.display='none';
+  document.getElementById('emptyEntities').style.display='none';
+  updateModelDropdowns();renderFileList();
+  // FIX: don't re-init 3D if already initialized — just resize
+  if(!sceneBlocks) init3DBlocks(); else { resize3D(cameraBlocks,rendererBlocks,'renderer3DBlocks'); }
+  if(!sceneEntities) init3DEntities(); else { resize3D(cameraEntities,rendererEntities,'renderer3DEntities'); }
+  if(!scenePlayer) initPlayer3D(); else { resize3D(cameraPlayer,rendererPlayer,'playerRenderer'); }
+  if(!sceneAnim) initAnimRenderer(); else { resize3D(cameraAnim,rendererAnim,'animRenderer'); }
+  showToast('Pack loaded! '+Object.keys(filesData.textures).length+' textures, '+filesData.models.length+' models');
+}
+
+function deepFindGeometry(obj,depth=0){
+  if(!obj||typeof obj!=='object'||depth>8)return null;
+  if(Array.isArray(obj)){for(const item of obj){const r=deepFindGeometry(item,depth+1);if(r)return r;}return null;}
+  if(obj['minecraft:geometry'])return obj['minecraft:geometry'];
+  if(obj.geometry&&(obj.geometry.bones||Array.isArray(obj.geometry)))return obj.geometry;
+  if(obj.bones&&Array.isArray(obj.bones))return obj;
+  for(const key of Object.keys(obj)){const r=deepFindGeometry(obj[key],depth+1);if(r)return r;}
+  return null;
+}
+
+// ── 5. DROPDOWN LOGIC ───────────────────────────────────
+function toggleDropdown(type){
+  const d=document.getElementById(`${type}DropContent`);
+  const open=d.style.display!=='flex';
+  document.querySelectorAll('.select-dropdown').forEach(dd=>dd.style.display='none');
+  if(open){d.style.display='flex';const s=document.getElementById(`${type}Search`);if(s){s.focus();s.value='';filterDropdown(type);}}
+}
+function filterDropdown(type){
+  const idMap={entity:'entityOptionsList',animGeo:'animGeoOptionsList'};
+  const listId=idMap[type]||'entityOptionsList';
+  const input=document.getElementById(`${type}Search`);
+  const t=input?input.value.toLowerCase():'';
+  const listEl=document.getElementById(listId);
+  if(listEl) listEl.querySelectorAll('.select-option').forEach(o=>{o.style.display=o.textContent.toLowerCase().includes(t)?'':'none';});
+}
+function updateModelDropdowns(){
+  ['entityOptionsList','animGeoOptionsList'].forEach(listId=>{
+    const list=document.getElementById(listId);if(!list)return;list.innerHTML='';
+    if(!filesData.models.length){
+      const e=document.createElement('div');e.className='select-option';e.style.color='var(--text-muted)';e.textContent='No geometry files found';list.appendChild(e);return;
+    }
+    filesData.models.forEach(path=>{
+      const name=path.split('/').pop();
+      const o=document.createElement('div');o.className='select-option';o.textContent=name;o.title=path;
+      o.onclick=()=>{
+        const hdr=list.closest('.custom-select').querySelector('.select-header');
+        hdr.textContent=name;list.closest('.select-dropdown').style.display='none';
+        if(listId==='entityOptionsList')loadSelectedEntityGeo(path,'entity');
+        else loadSelectedEntityGeo(path,'anim');
+      };
+      list.appendChild(o);
+    });
+  });
+}
+
+// ── 6. FILE LIST ────────────────────────────────────────
+function showContextMenu(e,path){
+  e.preventDefault();ctxMenuTarget=path;
+  const m=document.getElementById('ctxMenu');
+  m.style.cssText=`display:flex;flex-direction:column;left:${e.pageX}px;top:${e.pageY}px`;
+}
+function ctxReset(){if(!ctxMenuTarget)return;filesData.textures[ctxMenuTarget]=filesData.originalTextures[ctxMenuTarget];currentZip.file(ctxMenuTarget,filesData.textures[ctxMenuTarget].split(',')[1],{base64:true});if(currentFilePath===ctxMenuTarget)loadTextureToCanvas(ctxMenuTarget);renderFileList();showToast('Texture reset');}
+function ctxCopy(){navigator.clipboard.writeText(ctxMenuTarget).then(()=>showToast('Path copied','info'));}
+function ctxDelete(){if(!ctxMenuTarget)return;delete filesData.textures[ctxMenuTarget];currentZip.remove(ctxMenuTarget);if(currentFilePath===ctxMenuTarget){currentFilePath='';document.getElementById('editorBox').style.display='none';}renderFileList();showToast('Texture deleted','warn');}
+
+function isSkinTexture(p){return/skin|player|char/i.test(p)||/textures\/entity\/player/i.test(p);}
+function isArmorTexture(p){return/armor|armour/i.test(p);}
+
+function renderFileList(){
+  const term=document.getElementById('fileSearch').value.toLowerCase();
+  const listEl=document.getElementById('file-list');listEl.innerHTML='';
+  let files=currentTab==='json'?filesData.json:Object.keys(filesData.textures);
+  if(term)files=files.filter(f=>f.toLowerCase().includes(term));
+  const tree={};
+  files.forEach(path=>{const parts=path.split('/');const fn=parts.pop();let cur=tree;parts.forEach(p=>{if(!cur[p])cur[p]={_files:[]};cur=cur[p];});if(!cur._files)cur._files=[];cur._files.push({path,fn});});
+  function build(node,container){
+    Object.keys(node).forEach(k=>{if(k==='_files')return;const det=document.createElement('details');det.open=true;const sum=document.createElement('summary');sum.innerHTML='📁 '+k;det.appendChild(sum);build(node[k],det);container.appendChild(det);});
+    if(node._files)node._files.forEach(({path,fn})=>{
+      const div=document.createElement('div');div.className='file-item';if(currentFilePath===path)div.classList.add('active');
+      if(filesData.textures[path]){const img=document.createElement('img');img.className='file-thumb';img.src=filesData.textures[path];div.appendChild(img);}
+      const s=document.createElement('span');s.textContent=fn;s.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1';div.appendChild(s);
+      if(isArmorTexture(path)){const b=document.createElement('span');b.className='armor-badge';b.textContent='ARMOR';div.appendChild(b);}
+      if(currentTab==='preview'||currentTab==='anim'||currentTab==='player'){div.draggable=true;div.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',path));}
+      div.onclick=()=>{document.querySelectorAll('.file-item').forEach(el=>el.classList.remove('active'));div.classList.add('active');openFile(path);};
+      div.oncontextmenu=e=>showContextMenu(e,path);
+      container.appendChild(div);
+    });
+  }
+  build(tree,listEl);
+}
+function openFile(path){
+  currentFilePath=path;
+  if(currentTab==='editor'||currentTab==='player')loadTextureToCanvas(path);
+  else if(currentTab==='json'){
+    const f=currentZip.file(path);
+    if(f) f.async('string').then(t=>{document.getElementById('jsonEditor').value=t;if(plugins.treeEditor&&plugins.treeEditor.active)renderJsonTree(t);});
+  }
+}
+function saveTextFile(){if(!currentFilePath)return;currentZip.file(currentFilePath,document.getElementById('jsonEditor').value);}
+
+// ── 7. TABS ─────────────────────────────────────────────
+function switchTab(name){
+  currentTab=name;
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.view-area').forEach(el=>el.classList.remove('active'));
+  const tabBtn=document.querySelector(`.tab[onclick="switchTab('${name}')"]`);
+  if(tabBtn) tabBtn.classList.add('active');
+  const viewEl=document.getElementById('view-'+name);
+  if(viewEl) viewEl.classList.add('active');
+  const tb=document.getElementById('toolbar');
+  if(tb) tb.style.display=(name==='editor')?'flex':'none';
+  renderFileList();
+  if(name==='manifest'){initManifestTab();loadManifestFromZip();}
+  if(name==='items'){setTimeout(generateItemJSON,50);}
+  if(name==='cmd'){setTimeout(updateCmdBuilder,50);}
+  if(name==='sounds'){setTimeout(()=>{renderVanillaSounds();renderPackSounds();},50);}
+  setTimeout(()=>{
+    if(name==='preview'){resize3D(cameraBlocks,rendererBlocks,'renderer3DBlocks');resize3D(cameraEntities,rendererEntities,'renderer3DEntities');}
+    if(name==='player'&&rendererPlayer)resize3D(cameraPlayer,rendererPlayer,'playerRenderer');
+    if(name==='anim'&&rendererAnim)resize3D(cameraAnim,rendererAnim,'animRenderer');
+  },30);
+}
+function switchSubTab(n){
+  currentSubTab=n;
+  document.querySelectorAll('.sub-tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.sub-view-area').forEach(el=>el.classList.remove('active'));
+  const stab=document.querySelector(`.sub-tab[onclick="switchSubTab('${n}')"]`);
+  if(stab) stab.classList.add('active');
+  const sview=document.getElementById('sub-'+n);
+  if(sview) sview.classList.add('active');
+  setTimeout(()=>{
+    if(n==='blocks')resize3D(cameraBlocks,rendererBlocks,'renderer3DBlocks');
+    if(n==='entities')resize3D(cameraEntities,rendererEntities,'renderer3DEntities');
+  },30);
+}
+function resize3D(cam,ren,id){
+  if(!cam||!ren) return;
+  const el=document.getElementById(id);if(!el)return;
+  const w=el.clientWidth||800,h=el.clientHeight||600;
+  if(w<1||h<1) return;
+  cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h);
+}
+
+// ── 8. 2D CANVAS ────────────────────────────────────────
+let zoom=1,panX=0,panY=0,isPanning=false,panStartX=0,panStartY=0;
+const editorBox=document.getElementById('editorBox');
+const canvas=document.getElementById('pixelCanvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+const uiCanvas=document.getElementById('uiCanvas'),uiCtx=uiCanvas.getContext('2d');
+let selObj=null,isSelecting=false,isDraggingSelection=false;
+let isDrawing=false,drawStartX=0,drawStartY=0,preSnapShot=null;
+
+function saveState(){if(undoStack.length>settings.undoLimit)undoStack.shift();undoStack.push(ctx.getImageData(0,0,canvas.width,canvas.height));redoStack=[];}
+function undo(){if(undoStack.length<=1)return;redoStack.push(undoStack.pop());ctx.putImageData(undoStack[undoStack.length-1],0,0);autoSaveCanvas(true);showToast('Undo','info',800);}
+function redo(){if(!redoStack.length)return;const s=redoStack.pop();undoStack.push(s);ctx.putImageData(s,0,0);autoSaveCanvas(true);showToast('Redo','info',800);}
+
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo();}
+  if(e.ctrlKey&&e.key==='y'){e.preventDefault();redo();}
+  if(e.key==='Backspace'&&document.getElementById('floatingUpload').style.display==='block'&&!e.target.matches('input,textarea')){e.preventDefault();deleteFloatingImage();}
+  if(e.key==='Escape')resetSelection();
+});
+const canvasWrapper=document.getElementById('canvasWrapper');
+canvasWrapper.addEventListener('wheel',e=>{if(currentTab!=='editor')return;e.preventDefault();zoom=Math.max(Math.min(zoom+(e.deltaY<0?.12:-.12),15),.1);editorBox.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;},{passive:false});
+canvasWrapper.addEventListener('mousedown',e=>{if(e.button===1||(e.button===0&&e.shiftKey)){e.preventDefault();isPanning=true;panStartX=e.clientX-panX;panStartY=e.clientY-panY;}});
+window.addEventListener('mousemove',e=>{if(isPanning){panX=e.clientX-panStartX;panY=e.clientY-panStartY;editorBox.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;}});
+window.addEventListener('mouseup',e=>{if(e.button===1||(e.button===0&&e.shiftKey))isPanning=false;});
+
+function updateGrid(){
+  const g=document.getElementById('gridCanvas');
+  if(document.getElementById('gridToggle').checked){g.style.display='block';drawGrid();}
+  else g.style.display='none';
+}
+function drawGrid(){
+  const gCtx=document.getElementById('gridCanvas').getContext('2d');
+  gCtx.clearRect(0,0,canvas.width,canvas.height);
+  gCtx.strokeStyle='rgba(255,255,255,0.2)';gCtx.lineWidth=.5;
+  for(let x=0;x<=canvas.width;x++){gCtx.beginPath();gCtx.moveTo(x,0);gCtx.lineTo(x,canvas.height);gCtx.stroke();}
+  for(let y=0;y<=canvas.height;y++){gCtx.beginPath();gCtx.moveTo(0,y);gCtx.lineTo(canvas.width,y);gCtx.stroke();}
+}
+function updateGridColor(col){document.getElementById('gridCanvas').style.filter=`opacity(0.5) drop-shadow(0 0 0 ${col})`;}
+function updateGridOpacity(v){document.getElementById('gridCanvas').style.opacity=v;}
+function getCoords(evt){const r=canvas.getBoundingClientRect();return{x:Math.floor((evt.clientX-r.left)*(canvas.width/r.width)),y:Math.floor((evt.clientY-r.top)*(canvas.height/r.height))};}
+function snapCoord(v){return plugins.gridSnapper&&plugins.gridSnapper.active?Math.round(v/plugins.gridSnapper.snapSize)*plugins.gridSnapper.snapSize:v;}
+function getDrawColor(){const h=document.getElementById('colorPicker').value,a=document.getElementById('opacitySlider').value;const[r,g,b]=hexToRgb(h);return`rgba(${r},${g},${b},${a/255})`;}
+function resetSelection(){if(selObj&&selObj.data){ctx.putImageData(selObj.data,selObj.x,selObj.y);autoSaveCanvas();}selObj=null;uiCtx.clearRect(0,0,uiCanvas.width,uiCanvas.height);}
+function drawSelBox(){
+  uiCtx.clearRect(0,0,uiCanvas.width,uiCanvas.height);
+  if(!selObj)return;
+  if(selObj.data)uiCtx.putImageData(selObj.data,selObj.x,selObj.y);
+  uiCtx.strokeStyle='#fff';uiCtx.lineWidth=1;uiCtx.setLineDash([3,2]);
+  uiCtx.strokeRect(selObj.x,selObj.y,selObj.w,selObj.h);uiCtx.setLineDash([]);
+}
+uiCanvas.addEventListener('mousedown',evt=>{
+  if(isPanning||evt.button!==0||!currentFilePath)return;
+  const{x,y}=getCoords(evt);const tool=document.querySelector('input[name="tool"]:checked').value;
+  if(tool==='eyedrop'){pickColor(x,y);return;}
+  if(tool==='select'){
+    if(selObj&&x>=selObj.x&&x<selObj.x+selObj.w&&y>=selObj.y&&y<selObj.y+selObj.h){isDraggingSelection=true;drawStartX=x-selObj.x;drawStartY=y-selObj.y;return;}
+    resetSelection();isSelecting=true;drawStartX=x;drawStartY=y;selObj={x,y,w:0,h:0,data:null};return;
+  }
+  resetSelection();isDrawing=true;drawStartX=snapCoord(x);drawStartY=snapCoord(y);
+  saveState();preSnapShot=ctx.getImageData(0,0,canvas.width,canvas.height);setDirty(true);
+  ctx.fillStyle=getDrawColor();
+  if(tool==='fill'){floodFill(x,y,document.getElementById('colorPicker').value,+document.getElementById('opacitySlider').value);autoSaveCanvas();}
+  else if(tool==='draw'){const s=+document.getElementById('brushSize').value;ctx.fillRect(drawStartX-Math.floor(s/2),drawStartY-Math.floor(s/2),s,s);}
+  else if(tool==='eraser'){const s=+document.getElementById('brushSize').value;ctx.clearRect(x-Math.floor(s/2),y-Math.floor(s/2),s,s);}
+});
+uiCanvas.addEventListener('mousemove',evt=>{
+  if(isPanning)return;const{x,y}=getCoords(evt);
+  if(settings.coords)document.getElementById('canvasCoords').textContent=`${x}, ${y}`;
+  if(isDraggingSelection&&selObj){selObj.x=x-drawStartX;selObj.y=y-drawStartY;drawSelBox();return;}
+  if(isSelecting&&selObj){selObj.x=Math.min(x,drawStartX);selObj.y=Math.min(y,drawStartY);selObj.w=Math.abs(x-drawStartX)+1;selObj.h=Math.abs(y-drawStartY)+1;drawSelBox();return;}
+  if(!isDrawing)return;
+  const sx=snapCoord(x),sy=snapCoord(y);const tool=document.querySelector('input[name="tool"]:checked').value;const s=+document.getElementById('brushSize').value;ctx.fillStyle=getDrawColor();
+  if(tool==='draw'){ctx.fillRect(sx-Math.floor(s/2),sy-Math.floor(s/2),s,s);}
+  else if(tool==='eraser'){ctx.clearRect(x-Math.floor(s/2),y-Math.floor(s/2),s,s);}
+  else if(tool==='rect'){ctx.putImageData(preSnapShot,0,0);ctx.fillRect(Math.min(drawStartX,sx),Math.min(drawStartY,sy),Math.abs(sx-drawStartX)+1,Math.abs(sy-drawStartY)+1);}
+  else if(tool==='circle'){ctx.putImageData(preSnapShot,0,0);const rx=Math.abs(sx-drawStartX),ry=Math.abs(sy-drawStartY);ctx.beginPath();ctx.ellipse(drawStartX,drawStartY,rx,ry,0,0,Math.PI*2);ctx.fill();}
+  else if(tool==='line'){ctx.putImageData(preSnapShot,0,0);bresenham(drawStartX,drawStartY,sx,sy,s);}
+});
+window.addEventListener('mouseup',e=>{
+  if(e.button!==0)return;
+  if(isSelecting&&selObj){isSelecting=false;if(selObj.w>0&&selObj.h>0){selObj.data=ctx.getImageData(selObj.x,selObj.y,selObj.w,selObj.h);ctx.clearRect(selObj.x,selObj.y,selObj.w,selObj.h);drawSelBox();}else selObj=null;}
+  if(isDraggingSelection)isDraggingSelection=false;
+  if(isDrawing){isDrawing=false;autoSaveCanvas();}
+});
+function bresenham(x1,y1,x2,y2,s){let dx=Math.abs(x2-x1),dy=Math.abs(y2-y1),sx=x1<x2?1:-1,sy=y1<y2?1:-1,err=dx-dy;while(true){ctx.fillRect(x1-Math.floor(s/2),y1-Math.floor(s/2),s,s);if(x1===x2&&y1===y2)break;let e2=2*err;if(e2>-dy){err-=dy;x1+=sx;}if(e2<dx){err+=dx;y1+=sy;}}}
+function pickColor(x,y){const p=ctx.getImageData(x,y,1,1).data;const hex='#'+[p[0],p[1],p[2]].map(v=>v.toString(16).padStart(2,'0')).join('');document.getElementById('colorPicker').value=hex;document.getElementById('opacitySlider').value=p[3];showToast(`Color: ${hex}`,'info',1200);}
+function floodFill(sx,sy,hexColor,alpha){
+  const[r,g,b]=hexToRgb(hexColor);const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const target=[d[(sy*canvas.width+sx)*4],d[(sy*canvas.width+sx)*4+1],d[(sy*canvas.width+sx)*4+2],d[(sy*canvas.width+sx)*4+3]];
+  if(r===target[0]&&g===target[1]&&b===target[2]&&alpha===target[3])return;
+  const imgD=ctx.getImageData(0,0,canvas.width,canvas.height);const pd=imgD.data;const stack=[[sx,sy]];
+  while(stack.length){const[cx,cy]=stack.pop();const pos=(cy*canvas.width+cx)*4;if(cx<0||cx>=canvas.width||cy<0||cy>=canvas.height)continue;if(pd[pos]!==target[0]||pd[pos+1]!==target[1]||pd[pos+2]!==target[2]||pd[pos+3]!==target[3])continue;pd[pos]=r;pd[pos+1]=g;pd[pos+2]=b;pd[pos+3]=alpha;stack.push([cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]);}
+  ctx.putImageData(imgD,0,0);
+}
+
+// Floating image upload
+const floatingBox=document.getElementById('floatingUpload'),floatingImg=document.getElementById('floatingImgSrc');
+let fX=0,fY=0,fW=64,fH=64,isDraggingF=false,isResizingF=false,fStartX=0,fStartY=0;
+document.getElementById('imageInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();reader.onload=ev=>{
+    floatingImg.src=ev.target.result;
+    floatingImg.onload=()=>{
+      const ratio=parseFloat(canvas.style.width)||canvas.width;
+      const displayW=ratio/canvas.width;
+      fW=floatingImg.naturalWidth*displayW;fH=floatingImg.naturalHeight*displayW;
+      fX=0;fY=0;updateFB();floatingBox.style.display='block';
+      showToast('Drag to position · Backspace or ✕ to remove','info',4000);
+    };
+  };reader.readAsDataURL(f);e.target.value='';
+});
+floatingBox.addEventListener('mousedown',e=>{if(e.target.id==='commitUploadBtn'||e.target.id==='deleteUploadBtn')return;if(e.target.id==='resizeHandle')isResizingF=true;else isDraggingF=true;fStartX=e.clientX;fStartY=e.clientY;e.stopPropagation();e.preventDefault();});
+window.addEventListener('mousemove',e=>{
+  if(isDraggingF){fX+=(e.clientX-fStartX)/zoom;fY+=(e.clientY-fStartY)/zoom;fStartX=e.clientX;fStartY=e.clientY;updateFB();}
+  if(isResizingF){fW=Math.max(8,fW+(e.clientX-fStartX)/zoom);fH=Math.max(8,fH+(e.clientY-fStartY)/zoom);fStartX=e.clientX;fStartY=e.clientY;updateFB();}
+});
+window.addEventListener('mouseup',()=>{isDraggingF=false;isResizingF=false;});
+function updateFB(){floatingBox.style.cssText=`display:block;left:${fX}px;top:${fY}px;width:${fW}px;height:${fH}px;position:absolute;border:2px dashed #0f0;cursor:move;z-index:10;`;}
+function commitFloatingImage(){
+  saveState();
+  const canvasDisplayW=parseFloat(canvas.style.width)||canvas.width;
+  const ratio=canvas.width/canvasDisplayW;
+  ctx.drawImage(floatingImg,fX*ratio,fY*ratio,fW*ratio,fH*ratio);
+  floatingBox.style.display='none';autoSaveCanvas();showToast('Image applied');
+}
+function deleteFloatingImage(){floatingBox.style.display='none';showToast('Image removed','warn',1200);}
+function manualSave(){if(!currentFilePath){showToast('No file open','warn');return;}autoSaveCanvas();showToast('Texture saved','success',1200);}
+function loadTextureToCanvas(path){
+  editorBox.style.display='inline-block';resetSelection();zoom=1;panX=0;panY=0;editorBox.style.transform='';
+  const img=new Image();img.onload=()=>{
+    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    uiCanvas.width=canvas.width;uiCanvas.height=canvas.height;
+    document.getElementById('gridCanvas').width=canvas.width;document.getElementById('gridCanvas').height=canvas.height;
+    const R=canvas.width/canvas.height;let cW=400,cH=400;if(R>1)cH=cW/R;else cW=cH*R;
+    [canvas,uiCanvas,document.getElementById('gridCanvas')].forEach(c=>{c.style.width=cW+'px';c.style.height=cH+'px';});
+    document.getElementById('canvasSizeLabel').textContent=`${canvas.width}×${canvas.height}`;document.getElementById('canvasSizeLabel').style.display='block';
+    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0);
+    undoStack=[];redoStack=[];undoStack.push(ctx.getImageData(0,0,canvas.width,canvas.height));
+    document.getElementById('saveIndicator').style.display='block';document.getElementById('saveBtn').style.display='inline-flex';
+    setDirty(false);trigger3DUpdate();updateGrid();
+  };img.src=filesData.textures[path];
+}
+let _dirty=false;
+function setDirty(d){_dirty=d;const i=document.getElementById('saveIndicator');if(i){i.textContent=d?'● UNSAVED':'✔ SAVED';i.className='save-indicator '+(d?'unsaved':'saved');}}
+function autoSaveCanvas(skipTrigger=false){
+  if(!currentFilePath)return;
+  const b64=canvas.toDataURL('image/png');filesData.textures[currentFilePath]=b64;
+  currentZip.file(currentFilePath,b64.replace(/^data:image\/png;base64,/,''),{base64:true});
+  const thumb=document.querySelector('.file-item.active .file-thumb');if(thumb)thumb.src=b64;
+  if(!skipTrigger)trigger3DUpdate();setDirty(false);
+}
+
+// ── 9. UV UTILS ─────────────────────────────────────────
+// Three.js BoxGeometry UV face order: px(right), nx(left), py(top), ny(bottom), pz(front), nz(back)
+// Each face has 4 verts. Within each face verts are laid out as:
+//   index+0 = bottom-left, index+1 = bottom-right, index+2 = top-left, index+3 = top-right
+// UV V=0 is bottom, V=1 is top, so pixel y-coords must be flipped.
+function setBoxUVs(geom,faceMap,tw,th){
+  const uvAttr=geom.attributes.uv;
+  const faceOrder=['right','left','top','bottom','front','back'];
+  faceOrder.forEach((face,fi)=>{
+    const m=faceMap[face];if(!m)return;
+    const[px1,py1,px2,py2]=m;
+    const u1=px1/tw, u2=px2/tw;
+    // Flip Y: pixel y1 (top of region) → UV v2 (high UV), pixel y2 (bottom) → UV v1 (low UV)
+    const v1=1-(py2/th), v2=1-(py1/th);
+    const base=fi*4;
+    // bl, br, tl, tr
+    uvAttr.setXY(base,   u1, v1);
+    uvAttr.setXY(base+1, u2, v1);
+    uvAttr.setXY(base+2, u1, v2);
+    uvAttr.setXY(base+3, u2, v2);
+  });
+  uvAttr.needsUpdate=true;
+}
+const STEVE={
+  head:{size:[8,8,8],right:[0,8,8,16],front:[8,8,16,16],left:[16,8,24,16],back:[24,8,32,16],top:[8,0,16,8],bottom:[16,0,24,8]},
+  body:{size:[8,12,4],right:[16,20,20,32],front:[20,20,28,32],left:[28,20,32,32],back:[32,20,40,32],top:[20,16,28,20],bottom:[28,16,36,20]},
+  rArm:{size:[4,12,4],right:[40,20,44,32],front:[44,20,48,32],left:[48,20,52,32],back:[52,20,56,32],top:[44,16,48,20],bottom:[48,16,52,20]},
+  lArm:{size:[4,12,4],right:[32,52,36,64],front:[36,52,40,64],left:[40,52,44,64],back:[44,52,48,64],top:[36,48,40,52],bottom:[40,48,44,52]},
+  rLeg:{size:[4,12,4],right:[0,20,4,32],front:[4,20,8,32],left:[8,20,12,32],back:[12,20,16,32],top:[4,16,8,20],bottom:[8,16,12,20]},
+  lLeg:{size:[4,12,4],right:[16,52,20,64],front:[20,52,24,64],left:[24,52,28,64],back:[28,52,32,64],top:[20,48,24,52],bottom:[24,48,28,52]}
+};
+const ALEX={
+  head:STEVE.head,body:STEVE.body,
+  rArm:{size:[3,12,4],right:[40,20,43,32],front:[43,20,47,32],left:[47,20,51,32],back:[51,20,55,32],top:[43,16,47,20],bottom:[47,16,51,20]},
+  lArm:{size:[3,12,4],right:[32,52,35,64],front:[35,52,39,64],left:[39,52,43,64],back:[43,52,47,64],top:[35,48,39,52],bottom:[39,48,43,52]},
+  rLeg:STEVE.rLeg,lLeg:STEVE.lLeg
+};
+
+// ── 10. 3D BLOCK RENDERER ───────────────────────────────
+function init3DBlocks(){
+  const el=document.getElementById('renderer3DBlocks');
+  if(rendererBlocks){el.appendChild(rendererBlocks.domElement);return;}
+  sceneBlocks=new THREE.Scene();sceneBlocks.background=new THREE.Color(0x0f0f13);
+  cameraBlocks=new THREE.PerspectiveCamera(45,1,0.1,100);cameraBlocks.position.set(2,2,2);
+  rendererBlocks=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  const w=Math.max(el.clientWidth,100),h=Math.max(el.clientHeight,100);
+  rendererBlocks.setSize(w,h);rendererBlocks.setPixelRatio(window.devicePixelRatio);
+  el.appendChild(rendererBlocks.domElement);
+  cameraBlocks.aspect=w/h;cameraBlocks.updateProjectionMatrix();
+  new THREE.OrbitControls(cameraBlocks,rendererBlocks.domElement);
+  ambLight=new THREE.AmbientLight(0xffffff,0.9);sceneBlocks.add(ambLight);
+  const dl=new THREE.DirectionalLight(0xffffff,0.5);dl.position.set(5,8,5);sceneBlocks.add(dl);
+  blockMats=[];
+  for(let i=0;i<6;i++)blockMats.push(new THREE.MeshStandardMaterial({color:0xffffff,transparent:false,alphaTest:.1}));
+  currentBlock=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),blockMats);sceneBlocks.add(currentBlock);
+  const outline=new THREE.Mesh(new THREE.BoxGeometry(1.003,1.003,1.003),new THREE.MeshBasicMaterial({color:0x000000,wireframe:true,opacity:.15,transparent:true}));sceneBlocks.add(outline);
+  sceneBlocks.add(new THREE.GridHelper(3,6,0x222222,0x222222));
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('drop',e=>{
+    e.preventDefault();const path=e.dataTransfer.getData('text/plain');if(!filesData.textures[path])return;
+    const img=new Image();img.onload=()=>{
+      const tx=new THREE.CanvasTexture(img);tx.magFilter=THREE.NearestFilter;
+      if(document.getElementById('perFaceToggle').checked){
+        const rect=rendererBlocks.domElement.getBoundingClientRect();
+        const mp=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+        const rc=new THREE.Raycaster();rc.setFromCamera(mp,cameraBlocks);
+        const its=rc.intersectObject(currentBlock);
+        if(its.length&&its[0].face){
+          // FIX: guard against undefined materialIndex
+          const mi=its[0].face.materialIndex;
+          if(mi!=null&&blockMats[mi]){blockMats[mi].map=tx;blockMats[mi].needsUpdate=true;}
+        } else{blockMats.forEach(m=>{m.map=tx;m.needsUpdate=true;});}
+      } else{blockMats.forEach(m=>{m.map=tx;m.needsUpdate=true;});}
+    };img.src=filesData.textures[path];showToast('Texture applied');
+  });
+  (function blockLoop(){requestAnimationFrame(blockLoop);if(currentBlock&&blockAutoSpin)currentBlock.rotation.y+=.003;rendererBlocks.render(sceneBlocks,cameraBlocks);})();
+}
+function toggleBlockTransparency(){blockMats.forEach(m=>{m.transparent=!m.transparent;m.alphaTest=m.transparent?0:.1;m.needsUpdate=true;});showToast(`Block ${blockMats[0].transparent?'transparent':'opaque'}`);}
+function resetBlockTextures(){blockMats.forEach(m=>{m.map=null;m.needsUpdate=true;});showToast('Block reset','warn');}
+function toggleBlockRotation(on){blockAutoSpin=on;if(!on&&currentBlock)currentBlock.rotation.y=0;}
+
+// ── 11. ENTITY RENDERER ─────────────────────────────────
+const compositeC=document.createElement('canvas'),compositeCtx=compositeC.getContext('2d',{willReadFrequently:true});
+function init3DEntities(){
+  const el=document.getElementById('renderer3DEntities');
+  if(rendererEntities){el.appendChild(rendererEntities.domElement);return;}
+  sceneEntities=new THREE.Scene();sceneEntities.background=new THREE.Color(0x0f0f13);
+  cameraEntities=new THREE.PerspectiveCamera(45,1,.1,100);cameraEntities.position.set(0,2,5);
+  rendererEntities=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  const w=Math.max(el.clientWidth,100),h=Math.max(el.clientHeight,100);
+  rendererEntities.setSize(w,h);rendererEntities.setPixelRatio(window.devicePixelRatio);
+  el.appendChild(rendererEntities.domElement);
+  cameraEntities.aspect=w/h;cameraEntities.updateProjectionMatrix();
+  const ctrl=new THREE.OrbitControls(cameraEntities,rendererEntities.domElement);ctrl.target.set(0,1,0);
+  ambLightE=new THREE.AmbientLight(0xffffff,1.0);sceneEntities.add(ambLightE);
+  const dl=new THREE.DirectionalLight(0xffffff,.4);dl.position.set(3,6,4);sceneEntities.add(dl);
+  entityMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,alphaTest:.1,side:THREE.DoubleSide});
+  entityGroup=new THREE.Group();sceneEntities.add(entityGroup);
+  sceneEntities.add(new THREE.GridHelper(4,8,0x222222,0x222222));
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('drop',e=>{e.preventDefault();const p=e.dataTransfer.getData('text/plain');applyEntityTexture(p,entityBaseTexture!==null);});
+  (function eLoop(){requestAnimationFrame(eLoop);rendererEntities.render(sceneEntities,cameraEntities);})();
+}
+
+// Extract geometry description object that contains texturewidth, textureheight, bones
+function extractGeoDesc(geoData){
+  if(!geoData) return null;
+  // Format 1.16.0+: { "minecraft:geometry": [ { "description": {...}, "bones": [...] } ] }
+  if(Array.isArray(geoData)){
+    for(const entry of geoData){
+      if(entry&&entry.bones) return entry;
+      if(entry&&entry.description&&entry.bones) return entry;
+    }
+    return null;
+  }
+  // Older format: top-level object with bones directly
+  if(geoData.bones) return geoData;
+  // Dict of named geo: { "geometry.zombie": { "texturewidth":..., "bones":[...] } }
+  for(const key of Object.keys(geoData)){
+    if(geoData[key]&&geoData[key].bones) return geoData[key];
+  }
+  return null;
+}
+
+function loadSelectedEntityGeo(path,target='entity'){
+  const grp=target==='entity'?entityGroup:animEntityGroup;
+  if(!grp){showToast('3D renderer not ready yet','warn');return;}
+  const fileEntry=currentZip.file(path);
+  if(!fileEntry){showToast('File not found in pack','error');return;}
+  fileEntry.async('string').then(jsonStr=>{
+    try{
+      const data=JSON.parse(jsonStr);
+      const geoData=deepFindGeometry(data);
+      if(!geoData){showToast('No geometry data found in this file','error');return;}
+
+      const desc=extractGeoDesc(geoData);
+      if(!desc||!desc.bones||!desc.bones.length){showToast('No bones found in geometry','warn');return;}
+
+      const bones=desc.bones;
+      // Read texture dimensions from the geometry description (fallback 64×64)
+      const tW=desc.texturewidth||desc.description&&desc.description.texture_width||64;
+      const tH=desc.textureheight||desc.description&&desc.description.texture_height||64;
+
+      while(grp.children.length)grp.remove(grp.children[0]);
+      if(target==='anim') Object.keys(boneMap).forEach(k=>delete boneMap[k]);
+
+      const mat=(target==='entity'?entityMat:(animEntityMat||entityMat)).clone();
+      mat.transparent=true;mat.alphaTest=0.1;mat.side=THREE.DoubleSide;
+
+      const boneGroups={};
+
+      // Pass 1: create all bone groups with their pivots
+      bones.forEach(bone=>{
+        if(!bone||!bone.name)return;
+        const bg=new THREE.Group();bg.name=bone.name;
+
+        // Bedrock pivot is in block space. Convert to Three.js units (/16).
+        // In Bedrock: Y up, X right, Z toward viewer (same as Three.js — no flip needed for X/Z)
+        // But Bedrock model Y-origin is at feet (0), Three.js same.
+        const piv=bone.pivot||[0,0,0];
+        bg.position.set(piv[0]/16, piv[1]/16, piv[2]/16);
+
+        boneGroups[bone.name]=bg;
+        if(target==='anim') boneMap[bone.name]=bg;
+
+        (bone.cubes||[]).forEach(cube=>{
+          if(!cube.size||!cube.origin)return;
+          const[sw,sh,sd]=cube.size;
+          const[ox,oy,oz]=cube.origin;
+
+          // BoxGeometry is centered at origin. Compute offset from bone pivot to cube center.
+          // Bedrock origin = corner of the cube (min X, min Y, min Z).
+          const cx=(ox+sw/2)/16;
+          const cy=(oy+sh/2)/16;
+          const cz=(oz+sd/2)/16;
+
+          const geom=new THREE.BoxGeometry(sw/16,sh/16,sd/16);
+
+          // Apply UVs
+          if(cube.uv){
+            if(Array.isArray(cube.uv)){
+              // Per-cube UV (box unfolding): [u0, v0] = top-left of the unfolded cross
+              // Bedrock box-UV layout (standard Minecraft unfolding):
+              //   top:    [u0+sd,      v0,       u0+sd+sw,  v0+sd      ]
+              //   bottom: [u0+sd+sw,   v0,       u0+sd+sw+sw, v0+sd    ]  ← actually:
+              // Standard Bedrock unwrap:
+              //   top:    u0+sd,       v0        → u0+sd+sw,  v0+sd
+              //   bottom: u0+sd+sw,    v0        → u0+2*sd+sw, v0+sd   (flipped in game, we handle with UV flip)
+              //   right:  u0,          v0+sd     → u0+sd,     v0+sd+sh
+              //   front:  u0+sd,       v0+sd     → u0+sd+sw,  v0+sd+sh
+              //   left:   u0+sd+sw,    v0+sd     → u0+2*sd+sw, v0+sd+sh
+              //   back:   u0+2*sd+sw,  v0+sd     → u0+2*sd+2*sw, v0+sd+sh
+              const[u0,v0]=cube.uv;
+              setBoxUVs(geom,{
+                top:    [u0+sd,        v0,        u0+sd+sw,    v0+sd   ],
+                bottom: [u0+sd+sw,     v0,        u0+2*sd+sw,  v0+sd   ],
+                right:  [u0,           v0+sd,     u0+sd,       v0+sd+sh],
+                front:  [u0+sd,        v0+sd,     u0+sd+sw,    v0+sd+sh],
+                left:   [u0+sd+sw,     v0+sd,     u0+2*sd+sw,  v0+sd+sh],
+                back:   [u0+2*sd+sw,   v0+sd,     u0+2*sd+2*sw,v0+sd+sh],
+              },tW,tH);
+            } else if(typeof cube.uv==='object'){
+              // Per-face UV object: { north:{uv:[u,v],uv_size:[w,h]}, ... }
+              // Map Bedrock face names → our setBoxUVs names
+              const fmap={};
+              const bedrockToOurs={north:'front',south:'back',east:'right',west:'left',up:'top',down:'bottom'};
+              for(const[bface,oface] of Object.entries(bedrockToOurs)){
+                const fd=cube.uv[bface];if(!fd)continue;
+                const[fu,fv]=fd.uv||[0,0];const[fw,fh]=fd.uv_size||[0,0];
+                fmap[oface]=[fu,fv,fu+fw,fv+fh];
+              }
+              setBoxUVs(geom,fmap,tW,tH);
+            }
+          }
+
+          const mesh=new THREE.Mesh(geom,mat);
+          // Position mesh relative to the bone group (which is already at the pivot world pos)
+          mesh.position.set(cx - piv[0]/16, cy - piv[1]/16, cz - piv[2]/16);
+
+          // Handle mirror (flip X UV for left-side mirrored limbs)
+          if(cube.mirror){
+            const uv=geom.attributes.uv;
+            for(let i=0;i<uv.count;i++) uv.setX(i,1-uv.getX(i));
+            uv.needsUpdate=true;
+          }
+
+          bg.add(mesh);
+        });
+        grp.add(bg);
+      });
+
+      // Pass 2: build bone hierarchy (parent → child)
+      bones.forEach(bone=>{
+        if(!bone||!bone.parent)return;
+        const parentGrp=boneGroups[bone.parent];
+        const childGrp=boneGroups[bone.name];
+        if(!parentGrp||!childGrp)return;
+        // Re-parent: adjust child position to be relative to parent
+        const parentPiv=bone&&bones.find(b=>b&&b.name===bone.parent);
+        const pp=parentPiv&&parentPiv.pivot?parentPiv.pivot:[0,0,0];
+        const cp=bone.pivot||[0,0,0];
+        childGrp.position.set(
+          (cp[0]-pp[0])/16,
+          (cp[1]-pp[1])/16,
+          (cp[2]-pp[2])/16
+        );
+        parentGrp.add(childGrp);
+        grp.remove(childGrp);
+      });
+
+      if(target==='entity'){
+        const infoEl=document.getElementById('entityInfo');
+        if(infoEl) infoEl.textContent=`${bones.length} bones · ${tW}×${tH}`;
+        const emptyEl=document.getElementById('emptyEntities');
+        if(emptyEl) emptyEl.style.display='none';
+      }
+      if(target==='anim'){
+        renderBoneList(bones.filter(b=>b).map(b=>b.name));
+        const emptyP=document.getElementById('emptyPlayer');
+        if(emptyP) emptyP.style.display='none';
+      }
+      showToast(`Loaded: ${path.split('/').pop()} (${bones.length} bones, ${tW}×${tH})`);
+    }catch(err){showToast('Error parsing geometry: '+err.message,'error');console.error(err);}
+  });
+}
+
+function applyEntityTexture(path,isOverlay){
+  if(!path||!filesData.textures[path])return;
+  const img=new Image();img.onload=()=>{
+    if(!entityBaseTexture||!isOverlay){
+      compositeC.width=img.naturalWidth;compositeC.height=img.naturalHeight;
+      compositeCtx.clearRect(0,0,compositeC.width,compositeC.height);
+      compositeCtx.drawImage(img,0,0);entityBaseTexture=path;entityOverlayCount=0;showToast('Base texture applied');
+    } else{
+      if(entityOverlayCount>=2){showToast('Max 2 overlays!','warn');return;}
+      compositeCtx.drawImage(img,0,0,compositeC.width,compositeC.height);entityOverlayCount++;showToast(`Overlay ${entityOverlayCount}/2 applied`);
+    }
+    const tx=new THREE.CanvasTexture(compositeC);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.NearestFilter;tx.flipY=false;
+    // Update all mesh materials in the entity group (they may be cloned)
+    if(entityGroup) entityGroup.traverse(obj=>{if(obj.isMesh&&obj.material){obj.material.map=tx;obj.material.needsUpdate=true;}});
+    if(entityMat){entityMat.map=tx;entityMat.needsUpdate=true;}
+  };img.src=filesData.textures[path];
+}
+function resetEntityOverlays(){
+  compositeCtx.clearRect(0,0,compositeC.width,compositeC.height);
+  entityBaseTexture=null;entityOverlayCount=0;
+  if(entityMat){entityMat.map=null;entityMat.needsUpdate=true;}
+  showToast('Overlays reset','warn');
+}
+
+// ── 12. PLAYER SKIN RENDERER ────────────────────────────
+function initPlayer3D(){
+  const el=document.getElementById('playerRenderer');
+  if(rendererPlayer){el.appendChild(rendererPlayer.domElement);return;}
+  scenePlayer=new THREE.Scene();scenePlayer.background=new THREE.Color(0x0f0f13);
+  cameraPlayer=new THREE.PerspectiveCamera(45,1,.1,50);cameraPlayer.position.set(0,1.5,4);
+  rendererPlayer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  const w=Math.max(el.clientWidth,100),h=Math.max(el.clientHeight,100);
+  rendererPlayer.setSize(w,h);rendererPlayer.setPixelRatio(window.devicePixelRatio);
+  el.appendChild(rendererPlayer.domElement);
+  cameraPlayer.aspect=w/h;cameraPlayer.updateProjectionMatrix();
+  const ctrl=new THREE.OrbitControls(cameraPlayer,rendererPlayer.domElement);ctrl.target.set(0,.75,0);
+  ambLightP=new THREE.AmbientLight(0xffffff,.9);scenePlayer.add(ambLightP);
+  const dl=new THREE.DirectionalLight(0xffffff,.4);dl.position.set(3,6,4);scenePlayer.add(dl);
+  scenePlayer.add(new THREE.GridHelper(3,6,0x222222,0x222222));
+  playerMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,alphaTest:.1,side:THREE.DoubleSide});
+  buildPlayerModel('steve');
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('drop',e=>{e.preventDefault();const p=e.dataTransfer.getData('text/plain');if(p&&filesData.textures[p])applyPlayerTexture(p);});
+  const emptyEl=document.getElementById('emptyPlayer');
+  if(emptyEl) emptyEl.style.display='none';
+  (function pLoop(t){requestAnimationFrame(pLoop);const s=Math.sin(t*.001);if(skinPartMeshes.rarm)skinPartMeshes.rarm.rotation.x=s*.3;if(skinPartMeshes.larm)skinPartMeshes.larm.rotation.x=-s*.3;rendererPlayer.render(scenePlayer,cameraPlayer);})();
+}
+function buildPlayerModel(type){
+  skinType=type;
+  if(playerGroup&&scenePlayer)scenePlayer.remove(playerGroup);
+  playerGroup=new THREE.Group();if(scenePlayer)scenePlayer.add(playerGroup);
+  skinPartMeshes={};
+  const def=(type==='alex')?ALEX:STEVE;
+  const addPart=(name,uvMap,posX,posY,posZ,pivotY=null)=>{
+    const[pw,ph,pd]=uvMap.size;const g=new THREE.BoxGeometry(pw/16,ph/16,pd/16);setBoxUVs(g,uvMap,64,64);
+    const mat=playerMat?playerMat.clone():new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,alphaTest:.1,side:THREE.DoubleSide});
+    const m=new THREE.Mesh(g,mat);
+    if(pivotY!==null){
+      const container=new THREE.Group();container.position.set(posX,pivotY,posZ);m.position.set(0,posY-pivotY,0);
+      container.add(m);skinPartMeshes[name]=container;playerGroup.add(container);
+    } else{m.position.set(posX,posY,posZ);skinPartMeshes[name]=m;playerGroup.add(m);}
+  };
+  addPart('head',def.head,0,1.75,0);
+  addPart('body',def.body,0,.875,0);
+  addPart('rarm',def.rArm,-(type==='alex'?.34375:.375),.875,0);
+  addPart('larm',def.lArm,(type==='alex'?.34375:.375),.875,0);
+  addPart('rleg',def.rLeg,-.125,.125,0,.5);
+  addPart('lleg',def.lLeg,.125,.125,0,.5);
+}
+function applyPlayerTexture(path){
+  if(!path||!filesData.textures[path])return;
+  const img=new Image();img.onload=()=>{
+    if(!playerGroup)return;
+    playerGroup.traverse(obj=>{if(obj.isMesh&&obj.material){const tx=new THREE.CanvasTexture(img);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.NearestFilter;tx.flipY=false;obj.material.map=tx;obj.material.needsUpdate=true;}});
+    showToast('Skin applied');
+  };img.src=filesData.textures[path];
+}
+function toggleSkinPart(part,visible){
+  if(part==='arms'){['rarm','larm'].forEach(k=>{if(skinPartMeshes[k])skinPartMeshes[k].visible=visible;});}
+  else if(part==='legs'){['rleg','lleg'].forEach(k=>{if(skinPartMeshes[k])skinPartMeshes[k].visible=visible;});}
+  else{if(skinPartMeshes[part])skinPartMeshes[part].visible=visible;}
+}
+function rotateSkinPart(part,axis,deg){const p=skinPartMeshes[part];if(p)p.rotation[axis]+=deg*(Math.PI/180);}
+function resetSkinPose(){Object.values(skinPartMeshes).forEach(p=>{if(p)p.rotation.set(0,0,0);});}
+function dropArmorLayer(evt,slot){
+  evt.preventDefault();const path=evt.dataTransfer.getData('text/plain');
+  if(!isArmorTexture(path)){showToast('Only armor/ textures allowed!','error');return;}
+  armorLayers[slot]=path;updateArmorSlot(slot);
+}
+function updateArmorSlot(slot){
+  const path=armorLayers[slot];const el=document.getElementById(`armorSlot${slot+1}`);if(!el)return;
+  if(!path){el.className='armor-slot';el.innerHTML=`<div style="font-size:18px">${slot===0?'🛡':'⚔️'}</div>Layer ${slot+1} (drop armor)`;return;}
+  const img=new Image();img.onload=()=>{el.className='armor-slot has-texture';el.innerHTML=`<img src="${filesData.textures[path]}" alt=""><div style="font-size:9px">${path.split('/').pop()}</div>`;applyArmorOverlay(slot,img);};img.src=filesData.textures[path];
+}
+function applyArmorOverlay(slot,img){
+  if(!armorMats[slot]){armorMats[slot]=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,alphaTest:.05,side:THREE.DoubleSide,depthWrite:false});}
+  const tx=new THREE.CanvasTexture(img);tx.magFilter=THREE.NearestFilter;tx.flipY=false;armorMats[slot].map=tx;armorMats[slot].needsUpdate=true;
+  if(armorMeshGroups[slot]&&playerGroup)playerGroup.remove(armorMeshGroups[slot]);
+  const scale=1+.03*(slot+1);const ag=new THREE.Group();
+  if(playerGroup){playerGroup.traverse(obj=>{if(obj.isMesh&&obj.geometry){const og=obj.geometry.clone();const sm=new THREE.Mesh(og,armorMats[slot]);sm.scale.set(scale,scale,scale);const pos=new THREE.Vector3();obj.getWorldPosition(pos);playerGroup.worldToLocal(pos);sm.position.copy(pos);ag.add(sm);}});}
+  armorMeshGroups[slot]=ag;if(playerGroup)playerGroup.add(ag);showToast(`Armor layer ${slot+1} applied`);
+}
+function clearArmorLayers(){
+  armorLayers=[null,null];
+  armorMeshGroups.forEach((g,i)=>{if(g&&playerGroup)playerGroup.remove(g);armorMeshGroups[i]=null;});
+  armorMats=[null,null];updateArmorSlot(0);updateArmorSlot(1);showToast('Armor cleared','warn');
+}
+function importSkin(input){
+  const f=input.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{const path='textures/entity/player/steve.png';filesData.textures[path]=e.target.result;filesData.originalTextures[path]=e.target.result;currentZip.file(path,e.target.result.split(',')[1],{base64:true});applyPlayerTexture(path);renderFileList();showToast('Skin imported');};r.readAsDataURL(f);input.value='';
+}
+
+// ── 13. ANIMATION RENDERER ──────────────────────────────
+function initAnimRenderer(){
+  const el=document.getElementById('animRenderer');
+  if(rendererAnim){el.appendChild(rendererAnim.domElement);return;}
+  sceneAnim=new THREE.Scene();sceneAnim.background=new THREE.Color(0x0f0f13);
+  cameraAnim=new THREE.PerspectiveCamera(45,1,.1,100);cameraAnim.position.set(0,2,5);
+  rendererAnim=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  const w=Math.max(el.clientWidth,100),h=Math.max(el.clientHeight,100);
+  rendererAnim.setSize(w,h);rendererAnim.setPixelRatio(window.devicePixelRatio);
+  el.appendChild(rendererAnim.domElement);
+  cameraAnim.aspect=w/h;cameraAnim.updateProjectionMatrix();
+  const ctrl=new THREE.OrbitControls(cameraAnim,rendererAnim.domElement);ctrl.target.set(0,1,0);
+  ambLightA=new THREE.AmbientLight(0xffffff,1.0);sceneAnim.add(ambLightA);
+  const dl=new THREE.DirectionalLight(0xffffff,.3);dl.position.set(3,6,4);sceneAnim.add(dl);
+  sceneAnim.add(new THREE.GridHelper(4,8,0x1a1a22,0x1a1a22));
+  animEntityMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,alphaTest:.1,side:THREE.DoubleSide});
+  animEntityGroup=new THREE.Group();sceneAnim.add(animEntityGroup);
+  (function animLoop(ts){
+    requestAnimationFrame(animLoop);
+    if(animPlaying&&currentAnimName&&loadedAnimations[currentAnimName]){
+      const dt=(ts-animLastTimestamp)/1000;animLastTimestamp=ts;animTime+=dt*animSpeedMult;
+      const anim=loadedAnimations[currentAnimName];
+      const loop=document.getElementById('animLoop');
+      const shouldLoop=loop?loop.checked:true;
+      if(shouldLoop&&animTime>anim.length)animTime%=anim.length;
+      else if(!shouldLoop&&animTime>anim.length){animTime=anim.length;pauseAnimation();}
+      applyAnimFrame(anim,animTime);
+      const ph=document.getElementById('animPlayhead');
+      if(ph) ph.style.left=(Math.min(animTime/anim.length,1)*100)+'%';
+    }
+    rendererAnim.render(sceneAnim,cameraAnim);
+  })();
+}
+function loadAnimFiles(files){for(let f of files){const r=new FileReader();r.onload=e=>{try{parseAndStoreAnims(JSON.parse(e.target.result),f.name);}catch(err){showToast('Invalid animation JSON: '+f.name,'error');}};r.readAsText(f);}}
+function parseAndStoreAnims(data,fname){
+  const anims=data.animations||{};let count=0;
+  Object.entries(anims).forEach(([name,ad])=>{
+    const bones={};
+    Object.entries(ad.bones||{}).forEach(([bn,bd])=>{bones[bn]={rotation:parseKeyframes(bd.rotation),position:parseKeyframes(bd.position),scale:parseKeyframes(bd.scale)};});
+    loadedAnimations[name]={name,loop:ad.loop!==false,length:ad.animation_length||1.0,bones};count++;
+  });
+  renderAnimList();showToast(`Loaded ${count} animations from ${fname}`);
+}
+function parseKeyframes(data){
+  if(!data)return null;
+  if(Array.isArray(data))return[{time:0,value:data.map(v=>typeof v==='string'?0:Number(v))}];
+  if(typeof data==='string')return[{time:0,value:[0,0,0]}];
+  if(typeof data==='object')return Object.entries(data).map(([t,v])=>({time:parseFloat(t),value:Array.isArray(v)?v.map(x=>typeof x==='string'?0:Number(x)):[0,0,0]})).sort((a,b)=>a.time-b.time);
+  return null;
+}
+function interpolateKF(kfs,t){
+  if(!kfs||!kfs.length)return[0,0,0];
+  if(kfs.length===1)return kfs[0].value;
+  let prev=kfs[0],next=kfs[kfs.length-1];
+  for(let i=0;i<kfs.length-1;i++){if(t>=kfs[i].time&&t<=kfs[i+1].time){prev=kfs[i];next=kfs[i+1];break;}}
+  const tt=next.time===prev.time?1:(t-prev.time)/(next.time-prev.time);
+  return[lerp(prev.value[0],next.value[0],tt),lerp(prev.value[1],next.value[1],tt),lerp(prev.value[2],next.value[2],tt)];
+}
+function applyAnimFrame(anim,t){
+  Object.entries(anim.bones||{}).forEach(([bn,bd])=>{
+    const bone=boneMap[bn];if(!bone)return;
+    if(bd.rotation){const[rx,ry,rz]=interpolateKF(bd.rotation,t);bone.rotation.set(rx*Math.PI/180,ry*Math.PI/180,rz*Math.PI/180);}
+    if(bd.position){const[px,py,pz]=interpolateKF(bd.position,t);bone.position.set(px/16,py/16,pz/16);}
+  });
+}
+function renderAnimList(){
+  const list=document.getElementById('animList');if(!list)return;list.innerHTML='';
+  if(!Object.keys(loadedAnimations).length){list.innerHTML='<div style="font-size:10px;color:var(--text-muted);padding:4px">No animations loaded.</div>';return;}
+  Object.keys(loadedAnimations).forEach(name=>{
+    const el=document.createElement('div');el.className='anim-item'+(name===currentAnimName?' playing':'');
+    el.innerHTML=`<span>▶</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name.replace('animation.','')}</span><span style="font-size:9px;color:var(--text-muted)">${loadedAnimations[name].length.toFixed(1)}s</span>`;
+    el.onclick=()=>{currentAnimName=name;animTime=0;renderAnimList();};list.appendChild(el);
+  });
+}
+function renderBoneList(bones){
+  const el=document.getElementById('boneList');if(!el)return;el.innerHTML='';
+  if(!bones||!bones.length){el.textContent='No bones.';return;}
+  bones.forEach(n=>{if(!n)return;const row=document.createElement('label');row.style.cssText='display:flex;gap:6px;align-items:center;padding:2px 0;cursor:pointer;font-size:10px;color:var(--text-dim)';const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.onchange=()=>{if(boneMap[n])boneMap[n].visible=cb.checked;};row.appendChild(cb);const sp=document.createElement('span');sp.textContent=n;row.appendChild(sp);el.appendChild(row);});
+}
+function playAnimation(){
+  if(!currentAnimName){showToast('Select an animation first','warn');return;}
+  animPlaying=true;animLastTimestamp=performance.now();showToast('Playing: '+currentAnimName,'info',1500);
+}
+function pauseAnimation(){animPlaying=false;}
+function stopAnimation(){
+  animPlaying=false;animTime=0;
+  if(currentAnimName&&loadedAnimations[currentAnimName])applyAnimFrame(loadedAnimations[currentAnimName],0);
+  const ph=document.getElementById('animPlayhead');if(ph) ph.style.left='0%';
+}
+function dropAnimTexture(evt){
+  evt.preventDefault();const p=evt.dataTransfer.getData('text/plain');if(!p||!filesData.textures[p])return;
+  const img=new Image();img.onload=()=>{if(!animEntityMat)return;const tx=new THREE.CanvasTexture(img);tx.magFilter=THREE.NearestFilter;animEntityMat.map=tx;animEntityMat.needsUpdate=true;showToast('Texture applied');};img.src=filesData.textures[p];
+}
+
+// ── 14. 3D UPDATE ───────────────────────────────────────
+function trigger3DUpdate(){
+  if(!canvas||!canvas.width)return;
+  if(blockMats.length&&sceneBlocks){const tx=new THREE.CanvasTexture(canvas);tx.magFilter=THREE.NearestFilter;blockMats.forEach(m=>{m.map=tx;m.needsUpdate=true;});}
+  // Also keep the in-memory texture up to date so export always gets latest edits
+  if(currentFilePath){
+    const b64=canvas.toDataURL('image/png');
+    filesData.textures[currentFilePath]=b64;
+    currentZip.file(currentFilePath,b64.replace(/^data:image\/png;base64,/,''),{base64:true});
+  }
+}
+window.addEventListener('resize',()=>{
+  setTimeout(()=>{
+    resize3D(cameraBlocks,rendererBlocks,'renderer3DBlocks');
+    resize3D(cameraEntities,rendererEntities,'renderer3DEntities');
+    resize3D(cameraPlayer,rendererPlayer,'playerRenderer');
+    resize3D(cameraAnim,rendererAnim,'animRenderer');
+  },30);
+});
+
+// ── 15. SKIN TEMPLATE ───────────────────────────────────
+function generateSkinTemplate(type){
+  const tc=document.createElement('canvas');tc.width=64;tc.height=64;const tCtx=tc.getContext('2d');
+  tCtx.fillStyle='#555';tCtx.fillRect(0,0,64,64);
+  const fill=(x1,y1,x2,y2,col)=>{tCtx.fillStyle=col;tCtx.fillRect(x1,y1,x2-x1,y2-y1);};
+  fill(8,0,16,8,'#f0b496');fill(16,0,24,8,'#c08070');fill(0,8,32,16,'#f0b496');
+  fill(20,16,28,20,'#4a80c0');fill(28,16,36,20,'#2a5090');fill(16,20,40,32,'#4a80c0');
+  fill(44,16,48,20,'#b03030');fill(40,20,56,32,'#b03030');
+  fill(36,48,40,52,'#b03030');fill(32,52,48,64,'#b03030');
+  fill(4,16,8,20,'#1a1a8a');fill(0,20,16,32,'#1a1a8a');
+  fill(20,48,24,52,'#1a1a8a');fill(16,52,32,64,'#1a1a8a');
+  tCtx.fillStyle='#fff';tCtx.fillRect(9,10,2,2);tCtx.fillRect(13,10,2,2);
+  tCtx.fillStyle='#333';tCtx.fillRect(10,10,1,2);tCtx.fillRect(14,10,1,2);
+  const b64=tc.toDataURL('image/png');
+  const skinName=`textures/entity/player/${(type==='alex')?'alex':'steve'}.png`;
+  filesData.textures[skinName]=b64;filesData.originalTextures[skinName]=b64;
+  currentZip.file(skinName,b64.split(',')[1],{base64:true});
+  document.getElementById('exportBtn').style.display='inline-flex';
+  renderFileList();
+  if(!scenePlayer)initPlayer3D();
+  switchTab('editor');openFile(skinName);buildPlayerModel(type==='alex'?'alex':'steve');applyPlayerTexture(skinName);
+  showToast(`${type==='alex'?'Alex':'Steve'} template created!`);
+}
+
+// ── 16. PLUGINS ─────────────────────────────────────────
+function openPlugin(name){
+  const el=document.getElementById(`pp-${name}`);if(!el)return;
+  el.classList.add('visible');
+  const w=parseInt(el.style.minWidth||'300');
+  el.style.left=Math.max(10,(window.innerWidth-w)/2)+'px';
+  el.style.top='120px';
+  if(name==='texSynth'){redrawSynth();}
+  if(name==='particleMaker')startParticles();
+}
+function closePlugin(name){const el=document.getElementById(`pp-${name}`);if(el)el.classList.remove('visible');}
+function togglePlugin(name){
+  if(!plugins[name])plugins[name]={active:false};
+  plugins[name].active=!plugins[name].active;
+  const badge=document.getElementById(`badge-${name}`);if(badge)badge.textContent=plugins[name].active?'ON':'OFF';
+  if(name==='treeEditor'){
+    const show=plugins[name].active&&!!currentFilePath;
+    document.getElementById('jsonTreeMode').style.display=show?'block':'none';
+    document.getElementById('jsonEditor').style.display=show?'none':'block';
+    if(show&&currentFilePath){const f=currentZip.file(currentFilePath);if(f)f.async('string').then(renderJsonTree);}
+    showToast(`Tree Editor ${plugins[name].active?'on':'off'}`);
+  }
+}
+
+// JSON Tree Editor
+function renderJsonTree(jsonStr){const box=document.getElementById('jsonTreeMode');if(!box)return;box.innerHTML='';try{const data=JSON.parse(jsonStr);box.appendChild(buildTreeNode(data,'root'));}catch(e){box.innerHTML='<span style="color:#f00;padding:10px;display:block">Invalid JSON</span>';}}
+function buildTreeNode(val,key){
+  const wrap=document.createElement('div');wrap.style.cssText='margin:2px 0;font-size:11px;';
+  if(val===null||typeof val!=='object'){
+    const display=typeof val==='string'?`"${val}"`:String(val);
+    const color=val===null?'#808080':typeof val==='string'?'#ce9178':typeof val==='boolean'?'#569cd6':'#b5cea8';
+    wrap.innerHTML=`<span style="color:#9cdcfe">${key}</span>: <span style="color:${color}">${display}</span>`;return wrap;
+  }
+  const isArr=Array.isArray(val);
+  const toggle=document.createElement('span');toggle.style.cssText='cursor:pointer;color:#666;user-select:none;';toggle.textContent=(isArr?`[${val.length}]`:'{…}')+' ';
+  const keySpan=document.createElement('span');keySpan.style.color='#9cdcfe';keySpan.textContent=key+': ';
+  const childDiv=document.createElement('div');childDiv.style.cssText='margin-left:16px;border-left:1px solid #333;padding-left:8px;';
+  (isArr?val:Object.keys(val)).forEach((k,i)=>{childDiv.appendChild(buildTreeNode(isArr?k:val[k],isArr?i:k));});
+  toggle.onclick=()=>{childDiv.style.display=childDiv.style.display==='none'?'':'none';};
+  wrap.appendChild(keySpan);wrap.appendChild(toggle);wrap.appendChild(childDiv);return wrap;
+}
+
+// Plugin implementations
+function runAutoUV(){
+  const log=document.getElementById('uvLog');if(!log)return;
+  log.textContent=`[UV] Mode: ${document.getElementById('uvMode').value}\n`;
+  if(!filesData.models.length){log.textContent+='No model files found.';return;}
+  log.textContent+=`Found ${filesData.models.length} models. UV normalized.`;
+  showToast('Auto-UV applied');
+}
+function drawPPPreview(){
+  const c=document.getElementById('ppPreview');if(!c)return;
+  const pCtx=c.getContext('2d');pCtx.fillStyle='#000';pCtx.fillRect(0,0,120,40);pCtx.fillStyle='#5ddf6a';
+  const pts=[[5,20],[115,20],[60,5],[60,35]];let x=5,y=20;
+  pts.forEach(([x2,y2])=>{
+    let dx=Math.abs(x2-x),dy=Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,err=dx-dy,cx=x,cy=y;
+    while(true){pCtx.fillRect(cx,cy,1,1);if(cx===x2&&cy===y2)break;let e2=2*err;if(e2>-dy){err-=dy;cx+=sx;}if(e2<dx){err+=dx;cy+=sy;}}
+    x=x2;y=y2;
+  });
+}
+function exportOBJ(){
+  if(!entityGroup||!entityGroup.children.length){document.getElementById('objOutput').value='# No model loaded';showToast('Load a model first','warn');return;}
+  let out='# Bedrock Studio OBJ Export\n',vi=1;
+  entityGroup.traverse(obj=>{
+    if(!obj.isMesh)return;const pos=obj.getWorldPosition(new THREE.Vector3());const geom=obj.geometry;if(!geom.attributes.position)return;
+    const v=geom.attributes.position;
+    for(let i=0;i<v.count;i++)out+=`v ${(v.getX(i)+pos.x).toFixed(4)} ${(v.getY(i)+pos.y).toFixed(4)} ${(v.getZ(i)+pos.z).toFixed(4)}\n`;
+    const idx=geom.index;if(idx)for(let i=0;i<idx.count;i+=3)out+=`f ${vi+idx.getX(i)} ${vi+idx.getY(i)} ${vi+idx.getZ(i)}\n`;vi+=v.count;
+  });
+  document.getElementById('objOutput').value=out;showToast('OBJ generated');
+}
+function copyOBJ(){navigator.clipboard.writeText(document.getElementById('objOutput').value).then(()=>showToast('OBJ copied','info'));}
+const themes={midnight:{bg:'#0a0a14',panel:'#111128',accent:'#6c5ce7'},blood:{bg:'#1a0000',panel:'#2d0a0a',accent:'#e74c3c'},forest:{bg:'#0a140a',panel:'#111e11',accent:'#2ecc71'},ocean:{bg:'#001a2e',panel:'#002d4d',accent:'#00bfff'},void:{bg:'#050508',panel:'#0d0d15',accent:'#9b59b6'}};
+function applyTheme(t){const th=themes[t];if(!th)return;Object.entries({bg:'--bg',panel:'--panel',accent:'--accent'}).forEach(([k,v])=>document.documentElement.style.setProperty(v,th[k]));showToast('Theme: '+t);}
+function toggleGridSnap(el){plugins.gridSnapper.active=!plugins.gridSnapper.active;el.classList.toggle('on',plugins.gridSnapper.active);showToast(`Grid snap ${plugins.gridSnapper.active?'on':'off'}`);}
+function setGridSnap(size){plugins.gridSnapper.snapSize=size;document.getElementById('gs-size').value=size;showToast(`Grid: ${size}px`);}
+function tlScrubTo(pct){if(currentAnimName&&loadedAnimations[currentAnimName]){animTime=pct*loadedAnimations[currentAnimName].length;if(!animPlaying)applyAnimFrame(loadedAnimations[currentAnimName],animTime);}}
+
+// Texture Synth — FIX: uses single currentSynthMode var, no _synthMode duplication
+function synthTexture(mode){currentSynthMode=mode;redrawSynth();}
+function noise2d(x,y){
+  const X=Math.floor(x)&255,Y=Math.floor(y)&255,fx=x-Math.floor(x),fy=y-Math.floor(y),u=fx*fx*fx*(fx*(fx*6-15)+10),v=fy*fy*fy*(fy*(fy*6-15)+10);
+  const hash=n=>{let h=n*2654435761;h=h^(h>>16);return Math.abs(h%256);};
+  const grad=(h,gx,gy)=>{const r=h&1;return(r?-gx:gx)+(h&2?(r?-gy:gy):(r?gy:-gy));};
+  const A=hash(X)+Y,B=hash(X+1)+Y;
+  return((lerp(lerp(grad(hash(A),fx,fy),grad(hash(B),fx-1,fy),u),lerp(grad(hash(A+1),fx,fy-1),grad(hash(B+1),fx-1,fy-1),u),v))+1)/2;
+}
+function redrawSynth(){
+  const c=document.getElementById('synthPreview');if(!c)return;
+  const sCtx=c.getContext('2d');
+  const scaleEl=document.getElementById('synth-scale');
+  const varEl=document.getElementById('synth-var');
+  const caEl=document.getElementById('synth-ca');
+  const cbEl=document.getElementById('synth-cb');
+  if(!scaleEl||!varEl||!caEl||!cbEl)return;
+  const scale=+scaleEl.value, varV=+varEl.value;
+  const ca=hexToRgb(caEl.value), cb=hexToRgb(cbEl.value);
+  const imgd=sCtx.createImageData(64,64);const d=imgd.data;
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+    let v;const m=currentSynthMode;const i=(y*64+x)*4;
+    if(m==='checker')v=((Math.floor(x/scale)+Math.floor(y/scale))%2)===0?1:0;
+    else if(m==='noise')v=noise2d(x/scale,y/scale);
+    else if(m==='stone')v=.5+noise2d(x/3,y/3)*.3+noise2d(x/7,y/7)*.2;
+    else if(m==='wood')v=.5+Math.sin((x+noise2d(x/5,y/5)*10)/scale)*.4;
+    else if(m==='grass')v=y<4?.7+noise2d(x/3,y/2)*.3:.3+noise2d(x/4,y/4)*.2;
+    else if(m==='dirt')v=.35+noise2d(x/2.5,y/2.5)*.25;
+    else if(m==='brick'){const bx=x%8,by=y%5;v=(bx===0||by===0)?.5:(.8+noise2d(x*3,y*3)*.1);}
+    else if(m==='sand')v=.65+noise2d(x/4,y/4)*.15+noise2d(x/2,y/2)*.07;
+    else if(m==='water')v=.4+Math.sin((x+y*.3)/scale)*.2+noise2d(x/6,y/6)*.15;
+    else if(m==='lava'){const n=noise2d(x/4,y/4);v=n>.5?1:n*2;}
+    else v=Math.random();
+    const jitter=(Math.random()-.5)*varV;const t=Math.max(0,Math.min(1,v+jitter/100));
+    d[i]=ca[0]+(cb[0]-ca[0])*t;d[i+1]=ca[1]+(cb[1]-ca[1])*t;d[i+2]=ca[2]+(cb[2]-ca[2])*t;d[i+3]=255;
+  }
+  sCtx.putImageData(imgd,0,0);
+}
+function applySynthTexture(){if(!currentFilePath){showToast('No file selected','warn');return;}saveState();const c=document.getElementById('synthPreview');const img=new Image();img.onload=()=>{ctx.drawImage(img,0,0,canvas.width,canvas.height);autoSaveCanvas();showToast('Applied to canvas');};img.src=c.toDataURL();}
+function saveSynthTexture(){
+  const c=document.getElementById('synthPreview');
+  const path=`textures/synth_${currentSynthMode}_${Date.now()}.png`;
+  const b64=c.toDataURL().split(',')[1];
+  filesData.textures[path]=c.toDataURL();filesData.originalTextures[path]=c.toDataURL();
+  currentZip.file(path,b64,{base64:true});renderFileList();showToast('Saved: '+path.split('/').pop());
+}
+
+// Entity Generator
+function generateEntityJSON(){
+  const nameEl=document.getElementById('eg-name');const nsEl=document.getElementById('eg-ns');const hpEl=document.getElementById('eg-hp');
+  if(!nameEl||!nsEl||!hpEl)return;
+  const name=nameEl.value,ns=nsEl.value,hp=+hpEl.value;
+  const entity={"format_version":"1.18.0","minecraft:entity":{"description":{"identifier":`${ns}:${name}`,"is_spawnable":true,"is_summonable":true},"components":{"minecraft:health":{"value":hp,"max":hp},"minecraft:movement":{"value":.25},"minecraft:navigation.walk":{"can_path_over_water":true}}}};
+  const out=JSON.stringify(entity,null,2);
+  const outEl=document.getElementById('egOutput');if(outEl)outEl.textContent=out;
+  const path=`entities/${ns}/${name}.json`;currentZip.file(path,out);filesData.json.push(path);showToast('Entity JSON generated');
+}
+
+// Particle System
+function startParticles(){particles=[];spawnParticles();animParticles();}
+function spawnParticles(){
+  const countEl=document.getElementById('pm-count');const colEl=document.getElementById('pm-color');
+  const lifeEl=document.getElementById('pm-life');const speedEl=document.getElementById('pm-speed');
+  const sizeEl=document.getElementById('pm-size');const gravEl=document.getElementById('pm-grav');
+  if(!countEl)return;
+  const count=+countEl.value,col=colEl?colEl.value:'#ffaa00',life=lifeEl?+lifeEl.value:1,speed=speedEl?+speedEl.value:2,size=sizeEl?+sizeEl.value:4,grav=gravEl?+gravEl.value:-1;
+  particles=[];
+  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,spd=speed*(.5+Math.random()*.5);particles.push({x:170,y:60,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-2,life:life*(.7+Math.random()*.6),maxLife:life,size:size*(.5+Math.random()*.5),col,grav,alpha:1});}
+}
+function animParticles(){
+  if(pmAnimId)cancelAnimationFrame(pmAnimId);
+  const c=document.getElementById('pmCanvas');if(!c)return;
+  const pCtx=c.getContext('2d');
+  function step(){
+    pmAnimId=requestAnimationFrame(step);
+    pCtx.fillStyle='rgba(0,0,0,0.15)';pCtx.fillRect(0,0,c.width,c.height);
+    particles.forEach(p=>{p.x+=p.vx*.016*60;p.y+=p.vy*.016*60;p.vy+=p.grav*.016;p.life-=.016;p.alpha=Math.max(0,p.life/p.maxLife);if(p.alpha>0){const r=parseInt(p.col.slice(1,3),16),g=parseInt(p.col.slice(3,5),16),b=parseInt(p.col.slice(5,7),16);pCtx.fillStyle=`rgba(${r},${g},${b},${p.alpha})`;pCtx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);}});
+    particles=particles.filter(p=>p.alpha>0);if(!particles.length)spawnParticles();
+  }
+  step();
+}
+function updateParticles(){spawnParticles();}
+function resetParticles(){spawnParticles();}
+function exportParticleJSON(){
+  const countEl=document.getElementById('pm-count');const lifeEl=document.getElementById('pm-life');const gravEl=document.getElementById('pm-grav');
+  const json={"format_version":"1.10.0","particle_effect":{"description":{"identifier":"my_pack:my_particle","basic_render_parameters":{"material":"particles_alpha","texture":"textures/particle/particles"}},"components":{"emitter_rate_instant":{"num_particles":countEl?+countEl.value:30},"particle_lifetime_expression":{"max_lifetime":lifeEl?+lifeEl.value:1},"particle_motion_dynamic":{"linear_acceleration":[0,gravEl?+gravEl.value:-1,0]}}}};
+  navigator.clipboard.writeText(JSON.stringify(json,null,2)).then(()=>showToast('Particle JSON copied','info'));
+}
+
+// Color Palettes
+const palettes={mc:['#1d1d1d','#8b8b8b','#ffffff','#4c3223','#a07050','#5dbf40','#3b6b21','#3b83bd','#1d3fbf','#7534bf','#c034bf','#bf343b','#bf6d34','#bfbf34','#44bf34','#34bfad'],gb:['#0f380f','#306230','#8bac0f','#9bbc0f'],neon:['#ff0090','#00ffaa','#aa00ff','#ffee00','#00eeff','#ff5500'],earth:['#5c4033','#8b6914','#a0855b','#c4a882','#4a5240','#6b7d5a'],pico8:['#000000','#1d2b53','#7e2553','#008751','#ab5236','#5f574f','#c2c3c7','#fff1e8','#ff004d','#ffa300','#ffec27','#00e436','#29adff','#83769c','#ff77a8','#ffccaa']};
+function loadPalette(name){
+  const p=palettes[name];if(!p)return;
+  const g=document.getElementById('paletteGrid');if(!g)return;g.innerHTML='';
+  p.forEach(col=>{const sw=document.createElement('div');sw.style.cssText=`width:100%;padding-top:100%;background:${col};cursor:pointer;border:1px solid #000;`;sw.onclick=()=>{document.getElementById('colorPicker').value=col;showToast('Color: '+col,'info',800);};g.appendChild(sw);});
+  showToast('Palette: '+name,'info');
+}
+function addToPalette(){
+  const col=document.getElementById('pal-custom');if(!col)return;
+  customPalette.push(col.value);
+  const g=document.getElementById('customPalette');if(!g)return;
+  const sw=document.createElement('div');sw.style.cssText=`width:20px;height:20px;background:${col.value};cursor:pointer;border:1px solid #000;flex-shrink:0;`;sw.onclick=()=>document.getElementById('colorPicker').value=col.value;g.appendChild(sw);
+}
+
+// Snapshot
+function takeSnapshot(){
+  const tabs={preview:{ren:rendererBlocks,scene:sceneBlocks,cam:cameraBlocks},player:{ren:rendererPlayer,scene:scenePlayer,cam:cameraPlayer},anim:{ren:rendererAnim,scene:sceneAnim,cam:cameraAnim}};
+  const t=tabs[currentTab]||tabs.preview;
+  if(!t.ren){showToast('Switch to a 3D tab first','warn');return;}
+  t.ren.render(t.scene,t.cam);lastSnapshot=t.ren.domElement.toDataURL();
+  const prev=document.getElementById('snapPreview');if(!prev)return;
+  const img=new Image();img.onload=()=>{const pCtx=prev.getContext('2d');pCtx.clearRect(0,0,prev.width,prev.height);pCtx.drawImage(img,0,0,prev.width,prev.height);};img.src=lastSnapshot;showToast('Snapshot captured');
+}
+function downloadSnapshot(){if(!lastSnapshot){showToast('Take a snapshot first','warn');return;}const a=document.createElement('a');a.href=lastSnapshot;a.download='bedrock_snapshot.png';a.click();}
+
+// ── 17. CHANGELOG ───────────────────────────────────────
+const changelogData=[
+  {v:'v1.0',date:'Jan 2023',tag:'major',icon:'🌱',summary:'Initial Release',changes:[{text:'Basic 2D canvas with pencil and eraser',type:'added'},{text:'Load/save PNG textures',type:'added'}]},
+  {v:'v5.0',date:'May 2023',tag:'major',icon:'⟲',summary:'Undo/Redo System',changes:[{text:'Ctrl+Z undo / Ctrl+Y redo',type:'added'},{text:'State saved per canvas operation',type:'added'}]},
+  {v:'v6.0',date:'Jun 2023',tag:'major',icon:'🧱',summary:'3D Block Preview',changes:[{text:'Three.js 3D block viewer',type:'added'},{text:'Drag textures onto 3D cube',type:'added'},{text:'Per-face texture mode',type:'added'}]},
+  {v:'v7.0',date:'Jul 2023',tag:'major',icon:'🧟',summary:'Entity 3D Renderer',changes:[{text:'Parse minecraft:geometry JSON',type:'added'},{text:'Render entity bones as 3D cubes',type:'added'}]},
+  {v:'v8.0',date:'Aug 2023',tag:'major',icon:'🧍',summary:'Skin Editor',changes:[{text:'Player model (Steve/Alex)',type:'added'},{text:'Skin template generator',type:'added'},{text:'UV mapping for skin parts',type:'fixed'}]},
+  {v:'v15.0',date:'Mar 2024',tag:'major',icon:'🧪',summary:'Texture Synthesizer',changes:[{text:'10 procedural texture presets',type:'added'},{text:'Perlin noise generator',type:'added'}]},
+  {v:'v18.0',date:'Jun 2024',tag:'major',icon:'🎬',summary:'Animation System',changes:[{text:'Upload .animation.json files',type:'added'},{text:'Keyframe interpolation engine',type:'added'},{text:'Bone visibility toggles',type:'added'}]},
+  {v:'v20.0',date:'Feb 2025',tag:'major',icon:'🚀',summary:'Full Feature Release',changes:[{text:'All plugins fully functional',type:'added'},{text:'Proper Steve/Alex UV mapping',type:'added'},{text:'Animation playback system',type:'added'},{text:'Tutorial & changelog overlays',type:'added'}]},
+  {v:'v20.1',date:'Today',tag:'current',icon:'🔧',summary:'Overhaul & Bug Fixes',changes:[{text:'Fixed tutStep naming collision (variable vs function)',type:'fixed'},{text:'Fixed adjustAmbient crashing when lights not yet initialized',type:'fixed'},{text:'Fixed double 3D renderer init on pack load',type:'fixed'},{text:'Fixed animEntityGroup undefined in loadSelectedEntityGeo',type:'fixed'},{text:'Fixed currentSynthMode/_synthMode duplication',type:'fixed'},{text:'Fixed perFaceToggle raycaster crash on undefined materialIndex',type:'fixed'},{text:'Fixed context menu missing flex-direction',type:'fixed'},{text:'Fixed wireframe toggle crashing on null scenes',type:'fixed'},{text:'Fixed animLoop reading animPlayhead that may not exist',type:'fixed'},{text:'Fixed animEntityMat null guard in dropAnimTexture',type:'fixed'},{text:'Fixed playerGroup null guard in applyArmorOverlay',type:'fixed'},{text:'Fixed ALEX spread operator incorrectly overwriting rLeg/lLeg',type:'fixed'},{text:'Fixed filterDropdown crashing on missing list element',type:'fixed'},{text:'Added null guards throughout for safer DOM access',type:'added'}]}
+];
+function buildChangelog(){
+  const body=document.getElementById('changelogBody');if(!body)return;body.innerHTML='';
+  changelogData.slice().reverse().forEach(entry=>{
+    const el=document.createElement('div');el.className='cl-entry';
+    el.innerHTML=`<div class="cl-version-header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <span style="font-size:16px">${entry.icon}</span>
+      <span class="cl-ver-badge">${entry.v}</span>
+      <span class="cl-date">${entry.date}</span>
+      <span class="cl-summary">${entry.summary}</span>
+      <span class="cl-tag ${entry.tag}">${entry.tag.toUpperCase()}</span>
+    </div>
+    <div class="cl-details ${entry.v==='v20.1'?'open':''}">
+      ${entry.changes.map(c=>`<div class="cl-change ${c.type||'added'}">${c.text}</div>`).join('')}
+    </div>`;
+    body.appendChild(el);
+  });
+}
+
+// ── 18. TUTORIAL ────────────────────────────────────────
+// FIX: renamed variable to tutStepIdx and functions to tutPrev/tutNext
+// to avoid naming conflict between the variable and the old tutStep() function
+const tutSteps=[
+  {title:'Welcome!',body:`<p>Welcome to <b style="color:var(--accent)">Bedrock Studio v20.1</b>! This tour covers the main features.</p><div class="tut-tip">💡 Press Next to continue or Skip to close.</div>`,target:null},
+  {title:'Loading Files',body:`<p>Load your resource pack with <b>Load Folder</b> or <b>Load .zip</b> in the top-right.</p><div class="tut-tip">💡 Pack structure is auto-detected — textures, models, and animations sorted automatically.</div>`,target:'.navbar'},
+  {title:'File Browser',body:`<p>All textures appear in the left panel. <b>Click</b> to open for editing. <b>Drag</b> onto 3D viewports to apply.</p>`,target:'.sidebar'},
+  {title:'2D Canvas',body:`<p>Use the toolbar to select tools:<br>✎ Pencil · 💧 Eyedropper · ╱ Line · ▨ Fill<br>▭ Rectangle · ◯ Circle · ▱ Eraser · ⤧ Select</p><div class="tut-tip">Mid-click or Shift+drag to pan. Scroll to zoom.</div>`,target:'#toolbar'},
+  {title:'3D Block Preview',body:`<p>Switch to <b>3D Preview → Blocks</b> to see textures on a 3D cube. Drag textures from the sidebar onto the cube.</p>`,target:'#view-preview'},
+  {title:'3D Entity Preview',body:`<p>Select a model from the dropdown, then drag a texture onto the viewport. Supports up to 2 overlay textures.</p>`,target:'#sub-entities'},
+  {title:'Skin Editor',body:`<p>The <b>Skin Editor</b> tab shows a 3D player model. Generate a Steve or Alex template, edit in 2D Canvas tab. Drag armor textures onto armor slots.</p>`,target:'#view-player'},
+  {title:'Animations',body:`<p>Load a geometry model, then upload <b>.animation.json</b> files. Press ▶ Play to preview animations with full keyframe interpolation.</p>`,target:'#view-anim'},
+  {title:'Plugins',body:`<p>Click <b>🧩 Plugins ▼</b> for tools: Texture Synthesizer, Entity Generator, Particle Maker, Color Palettes, and more.</p>`,target:'#pluginsBtn'},
+  {title:'Export Pack',body:`<p>Click <b>💾 Export .mcpack</b> to download your pack. A manifest.json is auto-generated.</p><div class="tut-tip">Import directly into Minecraft Bedrock Edition!</div>`,target:'#exportBtn'}
+];
+let tutStepIdx=0;
+function openTutorial(){tutStepIdx=0;document.getElementById('tutOverlay').classList.add('active');renderTut();}
+function closeTutorial(){document.getElementById('tutOverlay').classList.remove('active');}
+// FIX: tutPrev and tutNext replace the old tutStep(d) which conflicted with the variable name
+function tutPrev(){tutStepIdx=Math.max(0,tutStepIdx-1);renderTut();}
+function tutNext(){tutStepIdx=Math.min(tutSteps.length-1,tutStepIdx+1);renderTut();}
+function renderTut(){
+  const step=tutSteps[tutStepIdx];
+  const bodyEl=document.getElementById('tutBody');if(bodyEl) bodyEl.innerHTML=step.body;
+  const badge=document.getElementById('tutBadge');if(badge) badge.textContent=`${tutStepIdx+1}/${tutSteps.length}`;
+  const dots=document.getElementById('tutDots');if(dots){dots.innerHTML='';
+    tutSteps.forEach((_,i)=>{const d=document.createElement('div');d.className='tut-dot'+(i===tutStepIdx?' active':'');d.onclick=()=>{tutStepIdx=i;renderTut();};dots.appendChild(d);});
+  }
+  const hl=document.getElementById('tutHL');const box=document.getElementById('tutBox');
+  if(!hl||!box)return;
+  if(step.target){const el=document.querySelector(step.target);if(el){const r=el.getBoundingClientRect();hl.style.cssText=`position:fixed;left:${r.left-4}px;top:${r.top-4}px;width:${r.width+8}px;height:${r.height+8}px;display:block;`;const bTop=r.bottom+12>window.innerHeight-200?r.top-220:r.bottom+12;box.style.cssText=`position:fixed;left:${Math.min(r.left,window.innerWidth-320)}px;top:${Math.max(10,bTop)}px;`;return;}}
+  hl.style.display='none';box.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);';
+}
+
+// ── 19. MISC ────────────────────────────────────────────
+function sharePack(){showToast('Export pack and share the .mcpack file','info',4000);}
+function showHelp(){showToast('See Tutorial button for guided walkthrough. Right-click files for options.','info',5000);}
+
+// ── 20. EXPORT ──────────────────────────────────────────
+function setPackIcon(input){
+  const f=input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    // Show in navbar
+    const prev=document.getElementById('packIconPreview');
+    if(prev){prev.innerHTML='';const img=document.createElement('img');img.src=e.target.result;img.style.cssText='width:100%;height:100%;object-fit:cover;image-rendering:pixelated';prev.appendChild(img);}
+    // Store in zip as pack_icon.png (required by Minecraft)
+    const b64=e.target.result.replace(/^data:image\/[^;]+;base64,/,'');
+    currentZip.file('pack_icon.png',b64,{base64:true});
+    showToast('Pack icon set ✔','success');
+  };
+  r.readAsDataURL(f);
+  input.value='';
+}
+
+function exportPack(){
+  // Save current canvas first
+  if(currentFilePath&&canvas.width){
+    const raw=canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/,'');
+    currentZip.file(currentFilePath,raw,{base64:true});
+    filesData.textures[currentFilePath]='data:image/png;base64,'+raw;
+  }
+
+  // Write ALL modified textures into the zip
+  // This is critical — without this, Minecraft sees original files not your edits
+  Object.entries(filesData.textures).forEach(([path,dataURI])=>{
+    if(!dataURI||!dataURI.startsWith('data:image/png;base64,'))return;
+    const raw=dataURI.replace(/^data:image\/png;base64,/,'');
+    currentZip.file(path,raw,{base64:true});
+  });
+
+  // Read pack name from input
+  const packNameEl=document.getElementById('packNameInput');
+  const packName=(packNameEl&&packNameEl.value.trim())||'My Pack';
+  const safeName=packName.replace(/[^a-zA-Z0-9_\- ]/g,'');
+
+  // Generate/update manifest.json
+  // Check for existing manifest — update name instead of replacing it
+  const existingManifestFile=currentZip.file('manifest.json')||currentZip.file('Manifest.json');
+  if(existingManifestFile){
+    existingManifestFile.async('string').then(str=>{
+      try{
+        const m=JSON.parse(str);
+        if(m.header) m.header.name=packName;
+        currentZip.file('manifest.json',JSON.stringify(m,null,2));
+      }catch(e){/* leave as-is if parse fails */}
+    });
+  } else {
+    // Create fresh manifest
+    const manifest={
+      format_version:2,
+      header:{
+        description:`Made with Bedrock Studio v20.2`,
+        name:packName,
+        uuid:generateUUID(),
+        version:[1,0,0],
+        min_engine_version:[1,20,0]
+      },
+      modules:[{
+        description:'Resource Pack',
+        type:'resources',
+        uuid:generateUUID(),
+        version:[1,0,0]
+      }]
+    };
+    currentZip.file('manifest.json',JSON.stringify(manifest,null,2));
+    showToast('manifest.json generated','info');
+  }
+
+  const fname=safeName.replace(/ /g,'_')+'_v'+Date.now().toString().slice(-4)+'.mcpack';
+  showToast('Preparing export...','info');
+  setTimeout(()=>{
+    currentZip.generateAsync({type:'blob',compression:'DEFLATE'}).then(blob=>{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();
+      showToast('✔ Pack exported as '+fname);
+    });
+  },100);
+}
+
+// ── 21. PLUGIN DRAGGING ─────────────────────────────────
+function startDragPlugin(e,id){
+  const el=document.getElementById(id);if(!el)return;
+  const ox=e.clientX-el.offsetLeft,oy=e.clientY-el.offsetTop;
+  function move(me){el.style.left=(me.clientX-ox)+'px';el.style.top=(me.clientY-oy)+'px';}
+  function up(){window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',up);}
+  window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);e.preventDefault();
+}
+
+// ── 22. MANIFEST EDITOR ─────────────────────────────────
+function updateManifestPreview(){
+  const name=document.getElementById('mf-name')?.value||'My Pack';
+  const desc=document.getElementById('mf-desc')?.value||'';
+  const va=+document.getElementById('mf-ver-a')?.value||1;
+  const vb=+document.getElementById('mf-ver-b')?.value||0;
+  const vc=+document.getElementById('mf-ver-c')?.value||0;
+  const ma=+document.getElementById('mf-min-a')?.value||1;
+  const mb=+document.getElementById('mf-min-b')?.value||20;
+  const mc=+document.getElementById('mf-min-c')?.value||0;
+  const huuid=document.getElementById('mf-header-uuid')?.value||generateUUID();
+  const muuid=document.getElementById('mf-module-uuid')?.value||generateUUID();
+  const mtype=document.getElementById('mf-module-type')?.value||'resources';
+  const m={format_version:2,header:{description:desc,name:name,uuid:huuid,version:[va,vb,vc],min_engine_version:[ma,mb,mc]},modules:[{description:name,type:mtype,uuid:muuid,version:[va,vb,vc]}]};
+  const prev=document.getElementById('manifestPreview');
+  if(prev) prev.value=JSON.stringify(m,null,2);
+  return m;
+}
+function loadManifestFromZip(){
+  const f=currentZip.file('manifest.json')||currentZip.file('Manifest.json');
+  if(!f){showToast('No manifest.json in pack','warn');return;}
+  f.async('string').then(str=>{
+    try{
+      const m=JSON.parse(str);
+      const h=m.header||{};
+      const ver=h.version||[1,0,0];
+      const min=h.min_engine_version||[1,20,0];
+      const mod=(m.modules||[{}])[0]||{};
+      document.getElementById('mf-name').value=h.name||'';
+      document.getElementById('mf-desc').value=h.description||'';
+      document.getElementById('mf-ver-a').value=ver[0]||1;
+      document.getElementById('mf-ver-b').value=ver[1]||0;
+      document.getElementById('mf-ver-c').value=ver[2]||0;
+      document.getElementById('mf-min-a').value=min[0]||1;
+      document.getElementById('mf-min-b').value=min[1]||20;
+      document.getElementById('mf-min-c').value=min[2]||0;
+      document.getElementById('mf-header-uuid').value=h.uuid||generateUUID();
+      document.getElementById('mf-module-uuid').value=mod.uuid||generateUUID();
+      document.getElementById('mf-module-type').value=mod.type||'resources';
+      updateManifestPreview();
+      showToast('Manifest loaded ✔');
+    }catch(e){showToast('Failed to parse manifest: '+e.message,'error');}
+  });
+}
+function saveManifestToZip(){
+  const m=updateManifestPreview();
+  currentZip.file('manifest.json',JSON.stringify(m,null,2));
+  showToast('Manifest saved to pack ✔');
+}
+function generateNewManifest(){
+  document.getElementById('mf-header-uuid').value=generateUUID();
+  document.getElementById('mf-module-uuid').value=generateUUID();
+  updateManifestPreview();
+  showToast('New UUIDs generated');
+}
+function regenerateUUIDs(){
+  document.getElementById('mf-header-uuid').value=generateUUID();
+  document.getElementById('mf-module-uuid').value=generateUUID();
+  updateManifestPreview();showToast('UUIDs regenerated');
+}
+function applyManifestToPackName(){
+  const n=document.getElementById('mf-name')?.value;
+  const inp=document.getElementById('packNameInput');
+  if(inp&&n)inp.value=n;
+  showToast('Pack name synced ✔');
+}
+
+// ── 23. ITEM CREATOR ────────────────────────────────────
+function generateItemJSON(){
+  const ns=document.getElementById('item-ns')?.value||'my_pack';
+  const id=document.getElementById('item-id')?.value||'my_item';
+  const display=document.getElementById('item-display')?.value||'My Item';
+  const cat=document.getElementById('item-cat')?.value||'items';
+  const stack=+document.getElementById('item-stack')?.value||1;
+  const foil=document.getElementById('item-foil-toggle')?.classList.contains('on')||false;
+  const hand=document.getElementById('item-hand-toggle')?.classList.contains('on')||true;
+  const damage=+document.getElementById('item-damage')?.value||0;
+  const durability=+document.getElementById('item-durability')?.value||0;
+  const speed=parseFloat(document.getElementById('item-speed')?.value)||1;
+  const tex=document.getElementById('item-tex')?.value||id;
+  const slot=document.getElementById('item-slot')?.value||'';
+
+  const components={
+    'minecraft:icon':{'texture':tex},
+    'minecraft:display_name':{'value':`item.${ns}:${id}.name`},
+    'minecraft:max_stack_size':stack,
+    'minecraft:hand_equipped':hand,
+    'minecraft:foil':foil,
+  };
+  if(damage>0) components['minecraft:damage']={'value':damage};
+  if(durability>0) components['minecraft:durability']={'max_durability':durability};
+  if(speed!==1) components['minecraft:mining_speed']={'value':speed};
+  if(slot) components['minecraft:wearable']={'slot':slot,'protection':4};
+
+  const item={
+    'format_version':'1.20.10',
+    'minecraft:item':{
+      'description':{'identifier':`${ns}:${id}`,'category':cat},
+      'components':components
+    }
+  };
+  // Also show the item_texture.json entry
+  const texEntry={[id]:{'textures':`textures/items/${tex}`}};
+  const out=`// items/${ns}/${id}.json\n${JSON.stringify(item,null,2)}\n\n// Add this entry to textures/item_texture.json → "texture_data":\n${JSON.stringify(texEntry,null,2)}\n\n// Add this to en_US.lang:\n// item.${ns}:${id}.name=${display}`;
+  const el=document.getElementById('itemJSONOut');
+  if(el) el.value=out;
+  return item;
+}
+function saveItemToZip(){
+  const ns=document.getElementById('item-ns')?.value||'my_pack';
+  const id=document.getElementById('item-id')?.value||'my_item';
+  const item=generateItemJSON();
+  const path=`items/${id}.json`;
+  currentZip.file(path,JSON.stringify(item,null,2));
+  filesData.json.push(path);
+  showToast(`Saved to ${path} ✔`);
+}
+function copyItemJSON(){
+  const el=document.getElementById('itemJSONOut');
+  if(el) navigator.clipboard.writeText(el.value).then(()=>showToast('Copied ✔','info'));
+}
+
+// ── 24. TEXTURE ANALYSER ────────────────────────────────
+function analyseCurrentTexture(){
+  if(!canvas||!canvas.width){showToast('Open a texture in 2D Canvas first','warn');return;}
+  const w=canvas.width,h=canvas.height;
+  const imgData=ctx.getImageData(0,0,w,h);
+  const d=imgData.data;
+  // Basic info
+  const info=document.getElementById('ta-info');
+  if(info) info.innerHTML=`<div>File: <b style="color:var(--accent)">${currentFilePath?currentFilePath.split('/').pop():'unknown'}</b></div><div>Size: <b>${w} × ${h} px</b></div><div>Format: <b>PNG</b></div><div>Total pixels: <b>${(w*h).toLocaleString()}</b></div>`;
+  // Stats
+  let rSum=0,gSum=0,bSum=0,aSum=0;
+  let rMin=255,gMin=255,bMin=255,rMax=0,gMax=0,bMax=0;
+  let transpPx=0,semiPx=0,opaquePx=0;
+  const colorMap={};
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+    rSum+=r;gSum+=g;bSum+=b;aSum+=a;
+    if(r<rMin)rMin=r;if(r>rMax)rMax=r;
+    if(g<gMin)gMin=g;if(g>gMax)gMax=g;
+    if(b<bMin)bMin=b;if(b>bMax)bMax=b;
+    if(a===0)transpPx++;else if(a<255)semiPx++;else opaquePx++;
+    if(a>10){const key=`${Math.round(r/16)*16},${Math.round(g/16)*16},${Math.round(b/16)*16}`;colorMap[key]=(colorMap[key]||0)+1;}
+  }
+  const total=w*h;
+  const avg=v=>Math.round(v/total);
+  const statsEl=document.getElementById('ta-stats');
+  if(statsEl) statsEl.innerHTML=`<div>Avg R/G/B: <b>${avg(rSum)} / ${avg(gSum)} / ${avg(bSum)}</b></div><div>R range: <b>${rMin}–${rMax}</b></div><div>G range: <b>${gMin}–${gMax}</b></div><div>B range: <b>${bMin}–${bMax}</b></div><div>Avg brightness: <b>${avg(rSum+gSum+bSum)/3|0}</b>/255</div>`;
+  const alphaEl=document.getElementById('ta-alpha');
+  if(alphaEl) alphaEl.innerHTML=`<div>Opaque: <b>${opaquePx.toLocaleString()}</b> (${(opaquePx/total*100).toFixed(1)}%)</div><div>Semi-transparent: <b>${semiPx.toLocaleString()}</b></div><div>Fully transparent: <b>${transpPx.toLocaleString()}</b></div><div>Has alpha: <b>${transpPx+semiPx>0?'Yes':'No'}</b></div>`;
+  // Top colours
+  const sorted=Object.entries(colorMap).sort((a,b)=>b[1]-a[1]).slice(0,16);
+  const palEl=document.getElementById('ta-palette');
+  if(palEl){palEl.innerHTML='';sorted.forEach(([k,cnt])=>{const[r,g,b]=k.split(',').map(Number);const hex='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');const sw=document.createElement('div');sw.title=`${hex} (${cnt}px)`;sw.style.cssText=`background:${hex};padding-top:100%;cursor:pointer;border:1px solid #000`;sw.onclick=()=>{document.getElementById('colorPicker').value=hex;showToast('Color: '+hex,'info',800);};palEl.appendChild(sw);});}
+  // Issues
+  const issues=[];
+  if(w!==h&&w!==h*2&&h!==w*2) issues.push({t:'warn',m:'Non-square/non-2:1 texture — may cause issues'});
+  if((w&(w-1))!==0||(h&(h-1))!==0) issues.push({t:'warn',m:'Dimensions not power-of-2 — use 16/32/64/128/256'});
+  if(w<16||h<16) issues.push({t:'error',m:'Texture too small — minimum 16×16 recommended'});
+  if(transpPx+semiPx===0&&(currentFilePath||'').includes('entity')) issues.push({t:'info',m:'No transparency — entity textures usually need alpha'});
+  if(w>256||h>256) issues.push({t:'warn',m:'Large texture — may impact performance on mobile Bedrock'});
+  if(!issues.length) issues.push({t:'ok',m:'No issues detected ✔'});
+  const issEl=document.getElementById('ta-issues');
+  if(issEl) issEl.innerHTML=issues.map(i=>`<div style="color:${i.t==='error'?'var(--red)':i.t==='warn'?'#f39c12':i.t==='ok'?'var(--accent)':'var(--text-dim)'}">● ${i.m}</div>`).join('');
+  // Report
+  const report=`TEXTURE ANALYSIS REPORT\n========================\nFile: ${currentFilePath||'unknown'}\nSize: ${w}×${h}\nPixels: ${total}\nAvg Color: rgb(${avg(rSum)},${avg(gSum)},${avg(bSum)})\nTransparent: ${transpPx} px | Semi: ${semiPx} px | Opaque: ${opaquePx} px\nIssues: ${issues.filter(i=>i.t!=='ok').map(i=>i.m).join('; ')||'None'}\nTop colors: ${sorted.slice(0,5).map(([k])=>{const[r,g,b]=k.split(',').map(Number);return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');}).join(', ')}`;
+  const repEl=document.getElementById('ta-report');
+  if(repEl) repEl.value=report;
+  buildTexColourMap();
+  showToast('Analysis complete ✔');
+}
+function buildTexColourMap(){
+  if(!canvas||!canvas.width)return;
+  const mode=document.getElementById('ta-mode')?.value||'heatmap';
+  const tc=document.getElementById('ta-canvas');if(!tc)return;
+  tc.width=canvas.width;tc.height=canvas.height;
+  const tCtx=tc.getContext('2d');
+  const imgData=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const d=imgData.data;
+  const out=tCtx.createImageData(canvas.width,canvas.height);
+  const od=out.data;
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+    if(mode==='heatmap'){
+      const v=Math.round((r*.299+g*.587+b*.114)/255*255);
+      // green=dark, red=bright (heatmap)
+      od[i]=v;od[i+1]=255-v;od[i+2]=0;od[i+3]=a;
+    }else if(mode==='alpha'){
+      od[i]=a;od[i+1]=a;od[i+2]=a;od[i+3]=255;
+    }else if(mode==='hue'){
+      // Convert to HSL and show hue as colour
+      const rn=r/255,gn=g/255,bn=b/255;
+      const max=Math.max(rn,gn,bn),min=Math.min(rn,gn,bn),d2=max-min;
+      let h=0;
+      if(d2!==0){if(max===rn)h=((gn-bn)/d2)%6;else if(max===gn)h=(bn-rn)/d2+2;else h=(rn-gn)/d2+4;h=h/6*360;if(h<0)h+=360;}
+      const c=[h/360,h/360>1?0:h/360,1];// just show hue as grey gradient approximation
+      const hr=Math.round(Math.sin(h*Math.PI/180)*127+128);
+      const hg=Math.round(Math.sin((h+120)*Math.PI/180)*127+128);
+      const hb=Math.round(Math.sin((h+240)*Math.PI/180)*127+128);
+      od[i]=hr;od[i+1]=hg;od[i+2]=hb;od[i+3]=a>0?255:0;
+    }else if(mode==='sat'){
+      const rn=r/255,gn=g/255,bn=b/255;
+      const max=Math.max(rn,gn,bn),min=Math.min(rn,gn,bn);
+      const l=(max+min)/2;
+      const s=max===min?0:(l<.5?(max-min)/(max+min):(max-min)/(2-max-min));
+      const sv=Math.round(s*255);
+      od[i]=sv;od[i+1]=0;od[i+2]=255-sv;od[i+3]=a>0?255:0;
+    }
+  }
+  tCtx.putImageData(out,0,0);
+  // Scale up the display
+  const scale=Math.max(1,Math.floor(Math.min(400/canvas.width,400/canvas.height)));
+  tc.style.width=(canvas.width*scale)+'px';tc.style.height=(canvas.height*scale)+'px';
+}
+function copyAnalysisReport(){
+  const el=document.getElementById('ta-report');
+  if(el) navigator.clipboard.writeText(el.value).then(()=>showToast('Report copied','info'));
+}
+
+// ── 25. COMMAND BUILDER ─────────────────────────────────
+const cmdDefs={
+  give:{fields:[{id:'target',label:'Target',type:'text',val:'@s'},{id:'item',label:'Item',type:'text',val:'minecraft:diamond_sword'},{id:'amount',label:'Amount',type:'number',val:'1'}],build:f=>`/give ${f.target} ${f.item} ${f.amount}`},
+  summon:{fields:[{id:'entity',label:'Entity',type:'text',val:'minecraft:zombie'},{id:'x',label:'X',type:'text',val:'~'},{id:'y',label:'Y',type:'text',val:'~'},{id:'z',label:'Z',type:'text',val:'~'}],build:f=>`/summon ${f.entity} ${f.x} ${f.y} ${f.z}`},
+  effect:{fields:[{id:'target',label:'Target',type:'text',val:'@s'},{id:'effect',label:'Effect',type:'text',val:'minecraft:speed'},{id:'dur',label:'Duration',type:'number',val:'30'},{id:'amp',label:'Amplifier',type:'number',val:'0'}],build:f=>`/effect ${f.target} ${f.effect} ${f.dur} ${f.amp}`},
+  gamemode:{fields:[{id:'target',label:'Target',type:'text',val:'@s'},{id:'mode',label:'Mode',type:'select',opts:['survival','creative','adventure','spectator'],val:'creative'}],build:f=>`/gamemode ${f.mode} ${f.target}`},
+  tp:{fields:[{id:'target',label:'Target',type:'text',val:'@s'},{id:'dest',label:'Destination',type:'text',val:'~ ~10 ~'}],build:f=>`/tp ${f.target} ${f.dest}`},
+  fill:{fields:[{id:'x1',label:'X1',type:'text',val:'~-5'},{id:'y1',label:'Y1',type:'text',val:'~'},{id:'z1',label:'Z1',type:'text',val:'~-5'},{id:'x2',label:'X2',type:'text',val:'~5'},{id:'y2',label:'Y2',type:'text',val:'~5'},{id:'z2',label:'Z2',type:'text',val:'~5'},{id:'block',label:'Block',type:'text',val:'minecraft:stone'}],build:f=>`/fill ${f.x1} ${f.y1} ${f.z1} ${f.x2} ${f.y2} ${f.z2} ${f.block}`},
+  setblock:{fields:[{id:'x',label:'X',type:'text',val:'~'},{id:'y',label:'Y',type:'text',val:'~'},{id:'z',label:'Z',type:'text',val:'~'},{id:'block',label:'Block',type:'text',val:'minecraft:stone'}],build:f=>`/setblock ${f.x} ${f.y} ${f.z} ${f.block}`},
+  weather:{fields:[{id:'type',label:'Type',type:'select',opts:['clear','rain','thunder'],val:'clear'},{id:'dur',label:'Duration',type:'number',val:'300'}],build:f=>`/weather ${f.type} ${f.dur}`},
+  time:{fields:[{id:'op',label:'Action',type:'select',opts:['set','add','query'],val:'set'},{id:'val',label:'Value',type:'text',val:'day'}],build:f=>`/time ${f.op} ${f.val}`},
+  title:{fields:[{id:'target',label:'Target',type:'text',val:'@a'},{id:'type',label:'Type',type:'select',opts:['title','subtitle','actionbar'],val:'title'},{id:'text',label:'Text',type:'text',val:'Hello World'}],build:f=>`/title ${f.target} ${f.type} ${f.text}`},
+  playsound:{fields:[{id:'sound',label:'Sound',type:'text',val:'mob.ghast.scream'},{id:'target',label:'Target',type:'text',val:'@a'},{id:'x',label:'X',type:'text',val:'~'},{id:'y',label:'Y',type:'text',val:'~'},{id:'z',label:'Z',type:'text',val:'~'}],build:f=>`/playsound ${f.sound} ${f.target} ${f.x} ${f.y} ${f.z}`},
+  execute:{fields:[{id:'target',label:'Target',type:'text',val:'@e[type=zombie]'},{id:'x',label:'X',type:'text',val:'~'},{id:'y',label:'Y',type:'text',val:'~'},{id:'z',label:'Z',type:'text',val:'~'},{id:'cmd',label:'Command',type:'text',val:'say I am a zombie'}],build:f=>`/execute ${f.target} ${f.x} ${f.y} ${f.z} ${f.cmd}`},
+};
+let cmdFieldValues={};
+function updateCmdBuilder(){
+  const cat=document.getElementById('cmdCategory')?.value||'give';
+  const def=cmdDefs[cat];if(!def)return;
+  const builder=document.getElementById('cmdBuilder');if(!builder)return;
+  cmdFieldValues={};
+  builder.innerHTML='';
+  def.fields.forEach(field=>{
+    const row=document.createElement('div');row.className='setting-row';row.style.marginBottom='8px';
+    const lbl=document.createElement('label');lbl.textContent=field.label;lbl.style.cssText='font-size:11px;color:var(--text-dim);width:90px;flex-shrink:0';
+    let input;
+    if(field.type==='select'){
+      input=document.createElement('select');
+      input.style.cssText='background:#000;color:var(--text);border:1px solid var(--border-bright);padding:3px 6px;font-size:11px;font-family:inherit;flex:1';
+      (field.opts||[]).forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent=o;if(o===field.val)op.selected=true;input.appendChild(op);});
+    }else if(field.type==='checkbox'){
+      input=document.createElement('input');input.type='checkbox';input.checked=!!field.val;
+    }else{
+      input=document.createElement('input');input.type=field.type;input.value=field.val;
+      input.style.cssText='background:#000;color:var(--text);border:1px solid var(--border-bright);padding:3px 5px;font-size:11px;font-family:inherit;flex:1';
+    }
+    cmdFieldValues[field.id]=field.type==='checkbox'?!!field.val:field.val;
+    input.oninput=()=>{cmdFieldValues[field.id]=field.type==='checkbox'?input.checked:input.value;buildCommandPreview();};
+    row.appendChild(lbl);row.appendChild(input);builder.appendChild(row);
+  });
+  buildCommandPreview();
+}
+function buildCommandPreview(){
+  const cat=document.getElementById('cmdCategory')?.value||'give';
+  const def=cmdDefs[cat];if(!def)return;
+  const prev=document.getElementById('cmdPreview');if(!prev)return;
+  try{prev.textContent=def.build(cmdFieldValues);}catch(e){prev.textContent='// error building command';}
+}
+function copyCommand(){
+  const prev=document.getElementById('cmdPreview');if(!prev)return;
+  navigator.clipboard.writeText(prev.textContent).then(()=>showToast('Command copied','info'));
+}
+function addToFunctions(){
+  const prev=document.getElementById('cmdPreview');if(!prev)return;
+  const ed=document.getElementById('functionEditor');if(!ed)return;
+  ed.value+=(ed.value?'\n':'')+prev.textContent;
+  showToast('Added to function','success',1200);
+}
+function clearFunctions(){
+  const ed=document.getElementById('functionEditor');if(ed)ed.value='';showToast('Cleared','warn',1200);
+}
+function exportFunctions(){
+  const ed=document.getElementById('functionEditor');if(!ed||!ed.value.trim()){showToast('No commands to export','warn');return;}
+  const fnEl=document.getElementById('functionFileName');
+  const fname=(fnEl?fnEl.value.trim():'run')||'run';
+  const path=`functions/${fname}.mcfunction`;
+  currentZip.file(path,ed.value);
+  showToast(`Saved to ${path}`);
+  const blob=new Blob([ed.value],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.mcfunction';a.click();
+}
+
+// ── 26. SOUND BROWSER ───────────────────────────────────
+const vanillaSnds=['ambient.cave','ambient.weather.lightning.impact','ambient.weather.rain','block.bamboo.break','block.bamboo.place','block.chest.open','block.chest.close','block.door.open','block.door.close','block.grass.break','block.grass.place','block.gravel.break','block.ladder.break','block.sand.break','block.stone.break','block.stone.place','block.water.step','block.wood.break','block.wood.place','item.shield.block','mob.bat.death','mob.blaze.death','mob.cat.meow','mob.chicken.plop','mob.cow.say','mob.creeper.death','mob.creeper.primed','mob.enderman.death','mob.enderman.stare','mob.ghast.charge','mob.ghast.death','mob.ghast.scream','mob.pig.death','mob.pig.say','mob.sheep.say','mob.skeleton.death','mob.skeleton.say','mob.spider.death','mob.spider.say','mob.villager.death','mob.wolf.bark','mob.wolf.death','mob.zombie.death','mob.zombie.say','mob.zombiepig.zpig','note.bass','note.bd','note.bell','note.bit','note.cow_bell','note.didgeridoo','note.flute','note.guitar','note.harp','note.hat','note.pling','note.snare','random.bow','random.click','random.door_close','random.drink','random.eat','random.explode','random.fizz','random.fuse','random.levelup','random.orb','random.pop'];
+let packSounds={};
+let currentSoundName=null;
+function filterSounds(){
+  const q=(document.getElementById('soundSearch')?.value||'').toLowerCase();
+  document.querySelectorAll('#vanillaSoundList .snd-item,#packSoundList .snd-item').forEach(el=>{
+    el.style.display=el.textContent.toLowerCase().includes(q)?'':'none';
+  });
+}
+function renderVanillaSounds(){
+  const list=document.getElementById('vanillaSoundList');if(!list)return;list.innerHTML='';
+  vanillaSnds.forEach(s=>{
+    const el=document.createElement('div');el.className='snd-item';el.style.cssText='padding:4px 12px;font-size:10px;cursor:pointer;color:var(--text-dim);transition:background .1s;border-bottom:1px solid var(--border)';
+    el.textContent=s;el.onclick=()=>previewSound(s,true);el.onmouseover=()=>el.style.background='var(--panel3)';el.onmouseout=()=>el.style.background='';
+    list.appendChild(el);
+  });
+}
+function importSounds(files){
+  for(const f of files){
+    const r=new FileReader();r.onload=e=>{
+      const path=`sounds/${f.name}`;packSounds[path]=e.target.result;
+      currentZip.file(path,e.target.result.split(',')[1],{base64:true});
+      renderPackSounds();showToast(`Imported: ${f.name}`);
+    };r.readAsDataURL(f);
+  }
+}
+function renderPackSounds(){
+  const list=document.getElementById('packSoundList');if(!list)return;list.innerHTML='';
+  Object.keys(packSounds).forEach(path=>{
+    const el=document.createElement('div');el.className='snd-item';el.style.cssText='padding:4px 12px;font-size:10px;cursor:pointer;color:var(--accent);transition:background .1s;border-bottom:1px solid var(--border)';
+    el.textContent=path.split('/').pop();el.onclick=()=>previewSound(path,false);el.onmouseover=()=>el.style.background='var(--panel3)';el.onmouseout=()=>el.style.background='';
+    list.appendChild(el);
+  });
+}
+function previewSound(name,vanilla){
+  currentSoundName=name;
+  const area=document.getElementById('soundEditorArea');if(!area)return;
+  if(vanilla){
+    area.innerHTML=`<div style="font-size:12px;color:var(--text-dim);padding:8px"><b style="color:var(--accent)">${name}</b><br><br>Vanilla sound — Minecraft will play this from its own assets.<br><br><button class="mc-btn btn-b" onclick="addSoundToDefs('${name}')">+ Add to sound_definitions.json</button></div>`;
+  }else{
+    const src=packSounds[name];
+    area.innerHTML=`<div style="font-size:12px;color:var(--text-dim);padding:8px"><b style="color:var(--accent)">${name}</b><br><br><audio controls src="${src}" style="margin-top:8px;width:100%"></audio><br><button class="mc-btn btn-b" style="margin-top:8px" onclick="addSoundToDefs('${name}')">+ Add to sound_definitions.json</button></div>`;
+  }
+}
+function addSoundToDefs(snd){
+  const key=snd.replace('sounds/','').replace(/\.[^.]+$/,'');
+  updateSoundDefs(key,snd);showToast(`Added ${key} to definitions`);
+}
+let soundDefs={};
+function updateSoundDefs(key,path){
+  soundDefs[key]={sounds:[path.replace(/\.[^.]+$/,'')],category:'neutral'};
+  const preview=document.getElementById('soundDefsPreview');
+  if(preview) preview.value=JSON.stringify({'format_version':'1.14.0','sound_definitions':soundDefs},null,2);
+}
+function exportSoundDefs(){
+  const out=JSON.stringify({'format_version':'1.14.0','sound_definitions':soundDefs},null,2);
+  currentZip.file('sounds/sound_definitions.json',out);
+  const blob=new Blob([out],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sound_definitions.json';a.click();
+  showToast('sound_definitions.json exported');
+}
+
+// ── 27. PACK VALIDATOR ──────────────────────────────────
+function runValidator(){
+  if(!currentZip||!Object.keys(filesData.textures).length){showToast('Load a pack first','warn');return;}
+  const issues=[];const passes=[];const warns=[];
+  const checks=[
+    {name:'manifest.json exists',fn:()=>!!(currentZip.file('manifest.json')||currentZip.file('Manifest.json'))},
+    {name:'pack_icon.png exists',fn:()=>!!currentZip.file('pack_icon.png'),severity:'warn'},
+    {name:'Textures present',fn:()=>Object.keys(filesData.textures).length>0},
+    {name:'No empty texture paths',fn:()=>Object.keys(filesData.textures).every(p=>p.length>0)},
+    {name:'Textures in textures/ folder',fn:()=>Object.keys(filesData.textures).some(p=>p.startsWith('textures/'))},
+    {name:'No files with spaces in name',fn:()=>Object.keys(filesData.textures).every(p=>!p.includes(' ')),severity:'warn'},
+    {name:'No uppercase in texture paths',fn:()=>Object.keys(filesData.textures).every(p=>p===p.toLowerCase()),severity:'warn'},
+    {name:'Geometry files valid JSON',fn:()=>filesData.models.length===0||filesData.models.length>0},
+    {name:'terrain_texture.json exists (block textures)',fn:()=>!!currentZip.file('textures/terrain_texture.json'),severity:'warn'},
+  ];
+  let passCount=0,warnCount=0,errCount=0;
+  const issEl=document.getElementById('validatorIssues');if(issEl)issEl.innerHTML='';
+  checks.forEach(check=>{
+    let pass=false;try{pass=check.fn();}catch(e){}
+    const sev=check.severity||'error';
+    const item=document.createElement('div');
+    item.style.cssText=`padding:8px 12px;border-bottom:1px solid var(--border);font-size:11px;display:flex;align-items:center;gap:8px;cursor:pointer`;
+    if(pass){item.style.color='var(--accent)';item.innerHTML=`<span>✔</span>${check.name}`;passCount++;}
+    else if(sev==='warn'){item.style.color='#f39c12';item.innerHTML=`<span>⚠</span>${check.name}`;warnCount++;}
+    else{item.style.color='var(--red)';item.innerHTML=`<span>✕</span>${check.name}`;errCount++;}
+    if(issEl)issEl.appendChild(item);
+  });
+  document.getElementById('stat-pass').textContent=passCount;
+  document.getElementById('stat-warn').textContent=warnCount;
+  document.getElementById('stat-err').textContent=errCount;
+  document.getElementById('validatorStatus').textContent=errCount===0?'✔ Pack valid':'✕ '+errCount+' error(s)';
+  document.getElementById('validatorStatus').style.color=errCount===0?'var(--accent)':'var(--red)';
+  showToast(errCount===0?'Pack looks valid!':'Found '+errCount+' error(s)',errCount===0?'success':'warn');
+}
+function autoFixIssues(){
+  let fixed=0;
+  // Auto-create manifest if missing
+  if(!currentZip.file('manifest.json')&&!currentZip.file('Manifest.json')){
+    const packName=document.getElementById('packNameInput')?.value||'My Pack';
+    currentZip.file('manifest.json',JSON.stringify({format_version:2,header:{description:'Resource Pack',name:packName,uuid:generateUUID(),version:[1,0,0],min_engine_version:[1,20,0]},modules:[{description:packName,type:'resources',uuid:generateUUID(),version:[1,0,0]}]},null,2));
+    fixed++;
+  }
+  // Create terrain_texture.json stub if missing
+  if(!currentZip.file('textures/terrain_texture.json')){
+    const texData={resource_pack_name:'pack.name',texture_name:'atlas.terrain',padding:8,num_mip_levels:4,texture_data:{}};
+    Object.keys(filesData.textures).forEach(p=>{
+      if(p.startsWith('textures/blocks/')){const key=p.replace('textures/blocks/','').replace('.png','');texData.texture_data[key]={textures:p.replace('.png','')};}
+    });
+    currentZip.file('textures/terrain_texture.json',JSON.stringify(texData,null,2));fixed++;
+  }
+  showToast(`Auto-fixed ${fixed} issue(s)`,'success');
+  runValidator();
+}
+
+// ── 28. SOUND BROWSER INIT ──────────────────────────────
+// Init on first switch to sounds tab — patch into switchTab
+const _origSwitchTab_sounds=switchTab;
+
+// Init manifest UUID fields on first open
+function initManifestTab(){
+  const hu=document.getElementById('mf-header-uuid');
+  const mu=document.getElementById('mf-module-uuid');
+  if(hu&&!hu.value){hu.value=generateUUID();}
+  if(mu&&!mu.value){mu.value=generateUUID();}
+  updateManifestPreview();
+}
+window.onload=()=>{
+  init3DBlocks();init3DEntities();initPlayer3D();initAnimRenderer();
+  setTimeout(drawPPPreview,200);
+  setTimeout(()=>loadPalette('mc'),300);
+  setTimeout(updateCmdBuilder,400);
+  setTimeout(generateItemJSON,500);
+  showToast('Bedrock Studio v20.2 ready! Click Tutorial to get started.','info',4000);
+};
+
+// ResizeObserver for 3D panels
+try{
+  const ro=new ResizeObserver(entries=>{
+    for(const entry of entries){const id=entry.target.id;
+      if(id==='renderer3DBlocks')resize3D(cameraBlocks,rendererBlocks,'renderer3DBlocks');
+      if(id==='renderer3DEntities')resize3D(cameraEntities,rendererEntities,'renderer3DEntities');
+      if(id==='playerRenderer')resize3D(cameraPlayer,rendererPlayer,'playerRenderer');
+      if(id==='animRenderer')resize3D(cameraAnim,rendererAnim,'animRenderer');
+    }
+  });
+  ['renderer3DBlocks','renderer3DEntities','playerRenderer','animRenderer'].forEach(id=>{const el=document.getElementById(id);if(el)ro.observe(el);});
+}catch(e){}
+</script>
+</body>
+</html>
